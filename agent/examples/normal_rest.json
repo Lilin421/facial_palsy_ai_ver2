@@ -1,0 +1,31 @@
+{
+  "example_type": "synthetic_illustrative_example",
+  "disclaimer": "Synthetic illustrative example written for agent calibration. Not patient data. Not a clinical assessment, ground truth, or validated reference.",
+  "expected_interpretation": "Symmetric neutral rest with normal resting tone and no synkinesis; illustrates how a clean rest observation is reported and that rest uses the rest_* score keys, not movement_0_5.",
+  "analysis": {
+    "action": "rest",
+    "clip_path": "clips/rest_01.mp4",
+    "status": "ok",
+    "affected_side": "none",
+    "observations": [
+      "Palpebral fissures are symmetric at rest with no scleral show.",
+      "Nasolabial folds are symmetric and present bilaterally.",
+      "Oral commissures are level; no droop or deviation at rest."
+    ],
+    "regional_scores": {
+      "rest_eye_0_2": 0,
+      "rest_cheek_0_2": 0,
+      "rest_mouth_0_2": 0,
+      "asymmetry_0_1": 0.0
+    },
+    "confidence": "high",
+    "evidence_frames": [
+      {"time_sec": 0.8, "path": "frames/rest_01/rest_start.jpg", "phase": "rest"},
+      {"time_sec": 2.4, "path": "frames/rest_01/rest_mid.jpg", "phase": "rest"},
+      {"time_sec": 4.0, "path": "frames/rest_01/rest_end.jpg", "phase": "rest"}
+    ],
+    "uncertainties": [],
+    "model": "Qwen/Qwen4-35B-A3B-FP8",
+    "prompt_version": "actions/rest@v1"
+  }
+}

@@ -1,0 +1,95 @@
+# =============================================================================
+# nginx.conf.example — vLLM 反向代理示例（TLS + 白名单 + 限流）
+# =============================================================================
+# 目标：vLLM 只监听 127.0.0.1:8000，外部只经 443 (nginx) 访问；
+#       不在公网直接暴露 8000。
+#
+# 使用：
+#   1) vLLM 启动时把 --host 设为 127.0.0.1（或 Compose 端口映射改为
+#      "127.0.0.1:8000:8000"），确保只有本机能直连。
+#   2) 把本文件内容合入 /etc/nginx/conf.d/fp-vllm.conf。
+#   3) 证书：把 example.com 换成实际域名/IP，并把证书路径换成本机路径。
+#      临时测试可自签：
+#        sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+#          -keyout /etc/nginx/ssl/fp-vllm.key -out /etc/nginx/ssl/fp-vllm.crt \
+#          -subj "/CN=fp-vllm.local"
+#   4) sudo nginx -t && sudo systemctl reload nginx
+#
+# ---- 简单限流，防止误用/暴力刷（http 上下文；放在 server 外）----
+limit_req_zone $binary_remote_addr zone=fp_vllm_req:10m rate=10r/s;
+
+# 安全说明（重要）：
+#   - 当前仓库的 VLM 客户端（src/fp/vlm/client.py）尚未暴露 API key 参数，
+#     默认发送 "Authorization: Bearer EMPTY"。因此本示例先用「IP 白名单 +
+#     TLS」收紧访问；等 CLI 支持 --api-key 后，再把 token 校验打开。
+#   - 千万不要把 8000 直接暴露到公网；也不要把 token/证书私钥提交进仓库。
+# =============================================================================
+
+# ---- 允许访问的客户端 IP（改成你的出口 IP / 医院内网段）----
+# 下面仅示例：本地回环 + 一个示例网段。务必收紧，不要保留 0.0.0.0/0。
+# allow 203.0.113.0/24;
+# deny  all;
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    server_name fp-vllm.example.com;   # TODO: 改成实际域名/IP
+
+    ssl_certificate     /etc/nginx/ssl/fp-vllm.crt;   # TODO
+    ssl_certificate_key /etc/nginx/ssl/fp-vllm.key;   # TODO
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+
+    # 关键帧/图像以 base64 传入时请求体可能较大（多模态推理）
+    client_max_body_size 64m;
+
+    # 长生成/大模型首 token 可能较慢
+    proxy_connect_timeout 30s;
+    proxy_send_timeout    600s;
+    proxy_read_timeout    600s;
+
+    # ---- 简单限流，防止误用/暴力刷 ----
+    # （limit_req_zone 已在上方 http 上下文定义）
+
+    location /v1/ {
+        # ---- IP 白名单：按需取消注释并改成真实网段 ----
+        # include /etc/nginx/conf.d/fp-vllm-allow.inc;
+
+        limit_req zone=fp_vllm_req burst=20 nodelay;
+
+        # ---- 可选：token 校验（等客户端支持传 key 后再启用）----
+        # 在 /etc/nginx/conf.d/fp-vllm-token.inc（chmod 600）里写：
+        #   map $http_authorization $fp_auth_ok {
+        #       default 0;
+        #       "Bearer <YOUR_TOKEN>" 1;
+        #   }
+        # 然后取消下面两行注释：
+        # if ($fp_auth_ok = 0) { return 401; }
+
+        proxy_pass http://127.0.0.1:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;   # SSE/流式输出必须关闭缓冲
+    }
+
+    # 健康检查可以开放给监控，或同样加白名单。
+    location = /health {
+        proxy_pass http://127.0.0.1:8000/health;
+        access_log off;
+    }
+
+    location = / {
+        return 404;
+    }
+}
+
+# 可选：把 80 跳转到 443
+# server {
+#     listen 80;
+#     server_name fp-vllm.example.com;
+#     return 301 https://$host$request_uri;
+# }

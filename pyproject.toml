@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fp"
+version = "0.1.0"
+description = "Facial nerve (面神经) AI automatic scoring pipeline — smoke-test skeleton"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Proprietary" }
+authors = [{ name = "facial_palsy project" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "numpy",
+    "opencv-python-headless",
+    "mediapipe",
+    "httpx",
+]
+
+[project.optional-dependencies]
+# Keep pytest for future use; the current offline environment only has the
+# standard library, so validation uses:
+#   py -m unittest discover -s tests -p "test_core.py" -v
+test = ["pytest"]
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"

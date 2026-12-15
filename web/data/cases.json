@@ -1,0 +1,620 @@
+﻿{
+  "schema": "fp.web.cases.v1",
+  "generated_at": "2026-12-08T02:16:42.200141+00:00",
+  "sources": [
+    "outputs\\demo\\demo_synthetic\\case.json",
+    "outputs\\demo_abnormal\\demo_synthetic\\case.json"
+  ],
+  "cases": [
+    {
+      "id": "normal",
+      "label": "Normal",
+      "scenario": "MockVLMClient fixture",
+      "tag": "synthetic smoke-test fixture",
+      "source": "outputs\\demo\\demo_synthetic\\case.json",
+      "case": {
+        "meta": {
+          "video_id": "demo_synthetic",
+          "path": "<HOME>\\Desktop\\å®žä¹ \\facial_palsy\\data\\demo_synthetic.avi",
+          "duration_sec": 8.0,
+          "fps": 10.0,
+          "width": 320,
+          "height": 240,
+          "has_audio": false,
+          "study_id": null,
+          "affected_side": "unknown",
+          "severity": null,
+          "etiology": null
+        },
+        "qc": {
+          "status": "warn",
+          "issues": [
+            "short_video",
+            "low_fps",
+            "no_face_detected",
+            "overexposed"
+          ],
+          "metrics": {
+            "duration_sec": 8.0,
+            "fps": 10.0,
+            "width": 320.0,
+            "height": 240.0,
+            "has_audio": 0.0,
+            "frames_sampled": 8.0,
+            "face_count_max": 0.0,
+            "face_count_mean": 0.0,
+            "face_ratio_max": 0.0,
+            "face_frames_fraction": 0.0,
+            "blur_score": 463.1232942708333,
+            "brightness": 219.43106119791668,
+            "contrast": 43.39641714304756,
+            "freeze_ratio": 0.0,
+            "frame_diff_median": 20.666783854166667,
+            "head_pose_estimated": 0.0
+          }
+        },
+        "segments": [
+          {
+            "segment_id": "seg-000-rest",
+            "label": "rest",
+            "start_sec": 0.0,
+            "end_sec": 8.0,
+            "confidence": 0.6744662396455403,
+            "source": "visual",
+            "attempt_index": 0,
+            "quality": 0.6744662396455403
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "seg-000-rest-peak",
+            "segment_id": "seg-000-rest",
+            "time_sec": 4.0,
+            "keyframe_path": "outputs\\demo\\demo_synthetic\\evidence\\seg-000-rest\\seg-000-rest__peak.jpg",
+            "overlay_path": null,
+            "measurements": [],
+            "note": "smoke-test keyframe; T4 landmark measurements skipped (label=rest, fps=10.00)"
+          }
+        ],
+        "scores": [
+          {
+            "scale": "HB",
+            "total": 1.0,
+            "items": [
+              {
+                "item_id": "hb.grade",
+                "value": 1,
+                "confidence": "high",
+                "rationale": "Mock normal observation for hb.grade; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "hb.rest_symmetry",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for hb.rest_symmetry; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "hb.voluntary_motion",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for hb.voluntary_motion; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "hb.synkinesis",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for hb.synkinesis; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              }
+            ],
+            "confidence": "high",
+            "notes": "MockVLMClient scenario=normal; deterministic fixture for pipeline smoke tests. Totals are computed by the rule engine.",
+            "synkinesis_total": null
+          },
+          {
+            "scale": "Sunnybrook",
+            "total": 100.0,
+            "items": [
+              {
+                "item_id": "sb.rest_eye",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.rest_eye; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.rest_cheek",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.rest_cheek; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.rest_mouth",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.rest_mouth; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_forehead",
+                "value": 5,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.vol_forehead; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_eye_closure",
+                "value": 5,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.vol_eye_closure; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_smile",
+                "value": 5,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.vol_smile; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_snarl",
+                "value": 5,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.vol_snarl; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_lip_pucker",
+                "value": 5,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.vol_lip_pucker; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_forehead",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.synk_forehead; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_eye_closure",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.synk_eye_closure; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_smile",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.synk_smile; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_snarl",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.synk_snarl; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_lip_pucker",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for sb.synk_lip_pucker; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.composite",
+                "value": 100.0,
+                "confidence": "moderate",
+                "rationale": "computed by rule engine",
+                "evidence_ids": [],
+                "missing": false
+              }
+            ],
+            "confidence": "moderate",
+            "notes": "MockVLMClient scenario=normal; deterministic fixture for pipeline smoke tests. Totals are computed by the rule engine.",
+            "synkinesis_total": null
+          },
+          {
+            "scale": "Sydney",
+            "total": 15.0,
+            "items": [
+              {
+                "item_id": "syd.temporal",
+                "value": 3,
+                "confidence": "high",
+                "rationale": "Mock normal observation for syd.temporal; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.zygomatic",
+                "value": 3,
+                "confidence": "high",
+                "rationale": "Mock normal observation for syd.zygomatic; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.buccal",
+                "value": 3,
+                "confidence": "high",
+                "rationale": "Mock normal observation for syd.buccal; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.marginal_mandibular",
+                "value": 3,
+                "confidence": "high",
+                "rationale": "Mock normal observation for syd.marginal_mandibular; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.cervical",
+                "value": 3,
+                "confidence": "high",
+                "rationale": "Mock normal observation for syd.cervical; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.synkinesis",
+                "value": 0,
+                "confidence": "high",
+                "rationale": "Mock normal observation for syd.synkinesis; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.movement_total",
+                "value": 15.0,
+                "confidence": "moderate",
+                "rationale": "computed by rule engine: sum of five branches",
+                "evidence_ids": [],
+                "missing": false
+              }
+            ],
+            "confidence": "moderate",
+            "notes": "MockVLMClient scenario=normal; deterministic fixture for pipeline smoke tests. Totals are computed by the rule engine.; movement total 0-15 (five branches); synkinesis reported separately 0-3 and not added to the movement total",
+            "synkinesis_total": 0.0
+          }
+        ],
+        "gt_comparisons": [],
+        "model_version": "mock-qwen4-35b-a3b",
+        "prompt_version": "v0.1",
+        "created_at": "2026-12-07T09:17:55.746655+00:00"
+      }
+    },
+    {
+      "id": "abnormal",
+      "label": "Abnormal",
+      "scenario": "MockVLMClient fixture",
+      "tag": "synthetic smoke-test fixture",
+      "source": "outputs\\demo_abnormal\\demo_synthetic\\case.json",
+      "case": {
+        "meta": {
+          "video_id": "demo_synthetic",
+          "path": "<HOME>\\Desktop\\å®žä¹ \\facial_palsy\\data\\demo_synthetic.avi",
+          "duration_sec": 8.0,
+          "fps": 10.0,
+          "width": 320,
+          "height": 240,
+          "has_audio": false,
+          "study_id": null,
+          "affected_side": "unknown",
+          "severity": null,
+          "etiology": null
+        },
+        "qc": {
+          "status": "warn",
+          "issues": [
+            "short_video",
+            "low_fps",
+            "no_face_detected",
+            "overexposed"
+          ],
+          "metrics": {
+            "duration_sec": 8.0,
+            "fps": 10.0,
+            "width": 320.0,
+            "height": 240.0,
+            "has_audio": 0.0,
+            "frames_sampled": 8.0,
+            "face_count_max": 0.0,
+            "face_count_mean": 0.0,
+            "face_ratio_max": 0.0,
+            "face_frames_fraction": 0.0,
+            "blur_score": 463.1232942708333,
+            "brightness": 219.43106119791668,
+            "contrast": 43.39641714304756,
+            "freeze_ratio": 0.0,
+            "frame_diff_median": 20.666783854166667,
+            "head_pose_estimated": 0.0
+          }
+        },
+        "segments": [
+          {
+            "segment_id": "seg-000-rest",
+            "label": "rest",
+            "start_sec": 0.0,
+            "end_sec": 8.0,
+            "confidence": 0.6744662396455403,
+            "source": "visual",
+            "attempt_index": 0,
+            "quality": 0.6744662396455403
+          }
+        ],
+        "evidence": [
+          {
+            "evidence_id": "seg-000-rest-peak",
+            "segment_id": "seg-000-rest",
+            "time_sec": 4.0,
+            "keyframe_path": "outputs\\demo_abnormal\\demo_synthetic\\evidence\\seg-000-rest\\seg-000-rest__peak.jpg",
+            "overlay_path": null,
+            "measurements": [],
+            "note": "smoke-test keyframe; T4 landmark measurements skipped (label=rest, fps=10.00)"
+          }
+        ],
+        "scores": [
+          {
+            "scale": "HB",
+            "total": 3.0,
+            "items": [
+              {
+                "item_id": "hb.grade",
+                "value": 3,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for hb.grade; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "hb.rest_symmetry",
+                "value": 1,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for hb.rest_symmetry; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "hb.voluntary_motion",
+                "value": 2,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for hb.voluntary_motion; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "hb.synkinesis",
+                "value": 1,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for hb.synkinesis; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              }
+            ],
+            "confidence": "moderate",
+            "notes": "MockVLMClient scenario=abnormal; deterministic fixture for pipeline smoke tests. Totals are computed by the rule engine.",
+            "synkinesis_total": null
+          },
+          {
+            "scale": "Sunnybrook",
+            "total": 64.0,
+            "items": [
+              {
+                "item_id": "sb.rest_eye",
+                "value": 0,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.rest_eye; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.rest_cheek",
+                "value": 1,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.rest_cheek; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.rest_mouth",
+                "value": 1,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.rest_mouth; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_forehead",
+                "value": 4,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.vol_forehead; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_eye_closure",
+                "value": 4,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.vol_eye_closure; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_smile",
+                "value": 3,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.vol_smile; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_snarl",
+                "value": 4,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.vol_snarl; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.vol_lip_pucker",
+                "value": 4,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.vol_lip_pucker; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_forehead",
+                "value": 1,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.synk_forehead; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_eye_closure",
+                "value": 0,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.synk_eye_closure; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_smile",
+                "value": 1,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.synk_smile; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_snarl",
+                "value": 0,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.synk_snarl; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.synk_lip_pucker",
+                "value": 0,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for sb.synk_lip_pucker; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "sb.composite",
+                "value": 64.0,
+                "confidence": "moderate",
+                "rationale": "computed by rule engine",
+                "evidence_ids": [],
+                "missing": false
+              }
+            ],
+            "confidence": "moderate",
+            "notes": "MockVLMClient scenario=abnormal; deterministic fixture for pipeline smoke tests. Totals are computed by the rule engine.",
+            "synkinesis_total": null
+          },
+          {
+            "scale": "Sydney",
+            "total": 11.0,
+            "items": [
+              {
+                "item_id": "syd.temporal",
+                "value": 3,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for syd.temporal; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.zygomatic",
+                "value": 2,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for syd.zygomatic; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.buccal",
+                "value": 2,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for syd.buccal; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.marginal_mandibular",
+                "value": 2,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for syd.marginal_mandibular; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.cervical",
+                "value": 2,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for syd.cervical; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.synkinesis",
+                "value": 1,
+                "confidence": "moderate",
+                "rationale": "Mock abnormal observation for syd.synkinesis; deterministic fixture, not a clinical assessment.",
+                "evidence_ids": [],
+                "missing": false
+              },
+              {
+                "item_id": "syd.movement_total",
+                "value": 11.0,
+                "confidence": "moderate",
+                "rationale": "computed by rule engine: sum of five branches",
+                "evidence_ids": [],
+                "missing": false
+              }
+            ],
+            "confidence": "moderate",
+            "notes": "MockVLMClient scenario=abnormal; deterministic fixture for pipeline smoke tests. Totals are computed by the rule engine.; movement total 0-15 (five branches); synkinesis reported separately 0-3 and not added to the movement total",
+            "synkinesis_total": 1.0
+          }
+        ],
+        "gt_comparisons": [],
+        "model_version": "mock-qwen4-35b-a3b",
+        "prompt_version": "v0.1",
+        "created_at": "2026-12-08T02:02:06.174211+00:00"
+      }
+    }
+  ]
+}

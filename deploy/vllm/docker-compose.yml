@@ -1,0 +1,123 @@
+# =============================================================================
+# Qwen4-35B-A3B · vLLM OpenAI-compatible server (Docker Compose)
+# =============================================================================
+# 用法（在 deploy/vllm/ 目录下）：
+#   cp .env.example .env          # 按需修改，不要提交 .env / 密钥
+#   docker compose up -d
+#   docker compose logs -f vllm
+#   curl -s http://127.0.0.1:${PORT:-8000}/v1/models | python3 -m json.tool
+#
+# 说明：
+#   - Qwen4 需要 vLLM 的 qwen4 镜像（day-0 支持）；不要用 :latest，它可能还没有
+#     qwen4_moe 架构。官方：vllm/vllm-openai:qwen4。
+#   - 模型目录以只读方式挂载；容器内路径固定为 /models/Qwen4-35B-A3B。
+#   - 需要 Hopper(H100/H200) 或 Blackwell；A100(Ampere) 不在 Qwen4 day-0 支持范围。
+#   - N-gram table 放在 host memory，实例至少 64GB RAM（建议 96GB+）。
+#   - API key 只从环境变量注入，不写死在文件里；留空 = 不启用鉴权，
+#     此时必须靠防火墙 / SSH 隧道 / 反向代理限制访问（见 docs/07）。
+#   - 需要多卡张量并行时：TP_SIZE=2 GPU_COUNT=2 docker compose up -d
+# =============================================================================
+
+name: fp-vllm
+
+services:
+  vllm:
+    image: "${VLLM_IMAGE:-vllm/vllm-openai:qwen4}"
+    container_name: fp-vllm
+    restart: unless-stopped
+
+    # 只暴露一个端口。默认 8000。
+    # 更安全的做法：注释掉上面一行，改用下面这行，只监听本机回环，
+    # 外部通过 SSH 隧道或同机反向代理访问：
+    #   ssh -N -L 8000:127.0.0.1:8000 user@GPU_HOST
+    ports:
+      - "${PORT:-8000}:8000"
+    # - "127.0.0.1:${PORT:-8000}:8000"
+
+    # vLLM / NCCL 建议使用 host IPC，避免共享内存不足导致启动或并行失败。
+    # 注意：ipc: host 时 shm_size 实际不生效，保留作为非 host 模式的示例。
+    ipc: host
+    shm_size: "${SHM_SIZE:-16gb}"
+
+    volumes:
+      # 模型权重：仓库根目录 models/Qwen4-35B-A3B（相对 deploy/vllm/）。
+      # 也可以传绝对路径：MODEL_DIR=/data/models/Qwen4-35B-A3B
+      - "${MODEL_DIR:-../../models/Qwen4-35B-A3B}:/models/Qwen4-35B-A3B:ro"
+      # 可选：复用宿主机 HF 缓存（模型按 HF repo id 加载时才需要）
+      # - "${HF_HOME:-./hf-cache}:/root/.cache/huggingface"
+
+    environment:
+      # 只用于「按 repo id 拉取」的重量化/分片变体；本包默认挂载本地权重，
+      # 不需要 HF_TOKEN。不要把真实 token 写进本文件。
+      HF_TOKEN: "${HF_TOKEN:-}"
+      # 空字符串 = 不启用 API key 鉴权（见文件头说明）。
+      VLLM_API_KEY: "${VLLM_API_KEY:-}"
+      NVIDIA_VISIBLE_DEVICES: "${NVIDIA_VISIBLE_DEVICES:-all}"
+      # Qwen4 官方 recipe 要求；不开 Rust frontend 可能启动失败或性能很差。
+      VLLM_USE_RUST_FRONTEND: "1"
+
+    command:
+      - --model
+      - /models/Qwen4-35B-A3B
+      - --served-model-name
+      - Qwen/Qwen4-35B-A3B
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --trust-remote-code
+      - --enable-prefix-caching
+      - --gpu-memory-utilization
+      - "${GPU_MEM_UTIL:-0.9}"
+      # 32k 足够面神经视频片段；不要用 auto 直接开 1M，KV/内存会炸。
+      - --max-model-len
+      - "${MAX_MODEL_LEN:-32768}"
+      # 单卡 = 1；TP_SIZE > 1 时同时设置 GPU_COUNT。
+      - --tensor-parallel-size
+      - "${TP_SIZE:-1}"
+      # Qwen4 官方 recipe 的关键参数（FP8 checkpoint / Hopper）。
+      - --kv-cache-dtype
+      - nvfp4
+      - --attention-config.indexer_kv_dtype
+      - fp8
+      - --disable-flashinfer-autotune
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - qwen4
+      - --reasoning-parser
+      - qwen4
+      - --speculative-config
+      - '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'
+      - --engram-config
+      - '{"cpu_offload": true}'
+      # 启用鉴权：设置 VLLM_API_KEY 后生效；留空则不鉴权。
+      - --api-key
+      - "${VLLM_API_KEY:-}"
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: "${GPU_COUNT:-1}"
+              capabilities: [gpu]
+
+    # 模型加载可能耗时 5–20 分钟，start_period 给足；加载完成后每 30s 探活。
+    # vLLM 镜像不一定带 curl，因此用镜像内自带的 python3 标准库探活。
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          python3 -c "import urllib.request;
+          urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+          || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 1200s
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "5"

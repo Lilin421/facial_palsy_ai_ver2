@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clip review gate — facial nerve agent</title>
+  <meta name="description" content="Human review gate for the facial-palsy agent: inspect, edit, reject, and approve expression clips before VLM analysis.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230B4F4A'/%3E%3Cpath d='M16 5c-5 0-8 4-8 9 0 5 3 10 8 13 5-3 8-8 8-13 0-5-3-9-8-9Z' fill='none' stroke='%23F1F0E8' stroke-width='1.6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="agent-review.css">
+</head>
+<body>
+  <a class="skip-link" href="#player">Skip to player</a>
+
+  <div class="shell">
+    <header class="masthead">
+      <div>
+        <p class="kicker">Facial nerve · agent</p>
+        <h1>Clip review gate</h1>
+        <p class="sub">One row per candidate attempt. Approve only what is really in the video.</p>
+      </div>
+      <div class="run-picker">
+        <label for="manifest-select">Run</label>
+        <select id="manifest-select"></select>
+        <span class="pill" id="run-status">loading</span>
+        <a class="flow-link" id="flow-link" href="agent-flow.html">Workflow view →</a>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <aside class="queue" aria-labelledby="queue-title">
+        <div class="col-head">
+          <h2 id="queue-title">Candidates</h2>
+          <span class="count" id="candidate-count">—</span>
+        </div>
+        <ol class="candidate-list" id="candidate-list"></ol>
+        <p class="empty" id="empty-note" hidden>No candidates in this run.</p>
+      </aside>
+
+      <section class="stage" aria-labelledby="stage-title">
+        <div class="col-head">
+          <h2 id="stage-title">Evidence</h2>
+          <span class="mono" id="stage-id">—</span>
+        </div>
+
+        <div class="video-frame">
+          <video id="player" controls playsinline preload="metadata"></video>
+          <p class="video-empty" id="video-empty">Select a candidate to play its clip.</p>
+        </div>
+
+        <div class="evidence-row">
+          <div>
+            <p class="label">Window</p>
+            <p class="mono" id="window">—</p>
+          </div>
+          <div>
+            <p class="label">Source</p>
+            <p class="mono" id="source">—</p>
+          </div>
+          <div>
+            <p class="label">Confidence</p>
+            <p class="mono" id="confidence">—</p>
+          </div>
+          <div>
+            <p class="label">Review</p>
+            <p class="mono" id="review-status">—</p>
+          </div>
+          <div>
+            <p class="label">Found by</p>
+            <p class="mono" id="provenance">—</p>
+          </div>
+        </div>
+
+        <div class="keyframes" id="keyframes"></div>
+        <p class="notes" id="notes"></p>
+      </section>
+
+      <section class="editor" aria-labelledby="editor-title">
+        <div class="col-head">
+          <h2 id="editor-title">Review</h2>
+          <span class="mono" id="editor-id">—</span>
+        </div>
+
+        <form id="edit-form" autocomplete="off">
+          <label for="action-select">Action label</label>
+          <select id="action-select"></select>
+
+          <div class="two-up">
+            <div>
+              <label for="start-input">Start (s)</label>
+              <input id="start-input" type="number" step="0.01" min="0">
+            </div>
+            <div>
+              <label for="end-input">End (s)</label>
+              <input id="end-input" type="number" step="0.01" min="0">
+            </div>
+          </div>
+
+          <label for="notes-input">Reviewer note</label>
+          <textarea id="notes-input" rows="3" placeholder="Why is this clip right or wrong?"></textarea>
+
+          <div class="actions">
+            <button type="submit" class="btn primary">Save edit</button>
+            <button type="button" class="btn warn" id="reject-btn">Reject clip</button>
+          </div>
+        </form>
+
+        <hr>
+
+        <label for="reviewer-input">Reviewer</label>
+        <input id="reviewer-input" type="text" placeholder="Name / initials">
+
+        <button type="button" class="btn approve" id="approve-btn">Approve manifest</button>
+        <p class="hint">Approval unlocks parallel VLM analysis. Editing or rejecting resets the gate.</p>
+
+        <div class="analysis-note">
+          <p class="label">Next command</p>
+          <code id="analyze-command">python -m fp.agent analyze --manifest ... --vlm mock</code>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Keys: <kbd>↑</kbd>/<kbd>↓</kbd> select · <kbd>Enter</kbd> save · <kbd>R</kbd> reject</span>
+      <span class="mono" id="toast" role="status" aria-live="polite"></span>
+    </footer>
+  </div>
+
+  <script src="agent-review.js"></script>
+</body>
+</html>

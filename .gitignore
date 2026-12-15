@@ -1,0 +1,45 @@
+# Model weights and caches — never commit these.
+models/
+*.safetensors
+*.safetensors.index.json
+*.bin
+*.pt
+*.pth
+*.gguf
+*.incomplete
+.hf_cache/
+.cache/huggingface/
+
+# Local outputs / demo artifacts
+outputs/
+data/*.avi
+data/*.mp4
+data/*.mov
+data/video/
+web/screenshots/agent-review*.png
+web/screenshots/agent-flow.png
+
+# Local scratch / private reference material
+.tmp/
+.tmp-npm-cache/
+.agents/
+_ref/
+zz-*/
+*.wav
+*.task
+face_landmarker.task
+api_key.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.venv-*/
+venv/
+*.egg-info/
+
+# Secrets
+.env
+.env.*
+!.env.example

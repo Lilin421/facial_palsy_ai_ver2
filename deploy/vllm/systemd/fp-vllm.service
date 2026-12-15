@@ -1,0 +1,66 @@
+# =============================================================================
+# fp-vllm.service — Qwen4-35B-A3B vLLM 常驻服务（systemd 示例）
+# =============================================================================
+# 安装（Linux GPU 主机，非 Docker 方式；需已有 vLLM 与模型权重）：
+#   1) sudo mkdir -p /etc/fp-vllm
+#      sudo cp deploy/vllm/.env.example /etc/fp-vllm/fp-vllm.env
+#      sudo chmod 600 /etc/fp-vllm/fp-vllm.env   # 含密钥，仅 root 可读
+#      sudo nano /etc/fp-vllm/fp-vllm.env        # 按实际情况修改 MODEL_DIR 等
+#   2) 确认仓库位置与运行用户（下方路径/用户按实际改）：
+#        仓库: /opt/facial_palsy
+#        用户: fpai（建议专用非 root 用户，且在 video 组，能用 nvidia-smi）
+#   3) sudo systemctl daemon-reload
+#      sudo systemctl enable --now fp-vllm
+#      sudo systemctl status fp-vllm
+#      sudo journalctl -u fp-vllm -f
+#
+# 注意：
+#   - 本 unit 直接执行仓库里的 serve_qwen4.sh；脚本自己负责环境检查与日志
+#     （logs/vllm.log），systemd 另外收集 stdout/stderr 到 journal。
+#   - EnvironmentFile 里的 API_KEY/VLLM_API_KEY 只在内存/受限文件里，不要提交。
+#   - 如果使用 Docker Compose，不需要本 unit；用 compose 的 restart 策略即可。
+#   - 安全加固（PrivateTmp/ProtectSystem 等）可视需要开启；某些加固选项会
+#     影响 /dev/nvidia* 访问或离线缓存目录，开启后请先验证。
+# =============================================================================
+
+[Unit]
+Description=Qwen4-35B-A3B vLLM OpenAI-compatible server (facial palsy pipeline)
+Documentation=file:///opt/facial_palsy/docs/07_cloud_gpu.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fpai
+Group=fpai
+WorkingDirectory=/opt/facial_palsy
+
+# 配置文件包含 MODEL_DIR / PORT / API_KEY 等，不写死在 unit 里。
+# 前置 "-" 表示文件不存在时不报错（回落到脚本默认值）。
+EnvironmentFile=-/etc/fp-vllm/fp-vllm.env
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/opt/facial_palsy/deploy/vllm/serve_qwen4.sh
+ExecReload=/bin/kill -HUP $MAINPID
+
+# 模型加载可能耗时 10–20 分钟，给足启动超时。
+TimeoutStartSec=1800
+TimeoutStopSec=120
+Restart=always
+RestartSec=15
+
+# vLLM 要用大量文件描述符与共享内存；ulimit 过小会在高并发时报错。
+LimitNOFILE=1048576
+LimitMEMLOCK=infinity
+
+# 关闭 systemd 自带的 cpu/内存限制，避免大页/锁定内存相关报错。
+# （GPU 显存不受 systemd 管控，OOM 由 vLLM 的 gpu-memory-utilization 控制。）
+OOMPolicy=continue
+
+# stdout/stderr 进 journal（脚本自身还会写 logs/vllm.log）。
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fp-vllm
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Facial nerve function — review station</title>
+  <meta name="description" content="Evidence-first review station for facial-nerve AI grading: segment timeline, anatomical evidence stage, House–Brackmann, Sunnybrook and Sydney item scores.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230B4F4A'/%3E%3Cpath d='M16 5c-5 0-8 4-8 9 0 5 3 10 8 13 5-3 8-8 8-13 0-5-3-9-8-9Z' fill='none' stroke='%23F1F0E8' stroke-width='1.6'/%3E%3Cpath d='M16 8v15' stroke='%23D08A2E' stroke-width='1.2' stroke-dasharray='2 2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#stage">Skip to evidence stage</a>
+
+  <noscript>
+    <p class="noscript">This review station renders case data in the browser. Enable JavaScript,
+      then start it with <code>python web/serve.py</code> and open
+      <code>http://127.0.0.1:8080/</code>.</p>
+  </noscript>
+
+  <div class="app" id="app" data-state="loading">
+    <header class="masthead">
+      <div class="masthead-top">
+        <div class="title-block">
+          <h1 class="title">Facial nerve function</h1>
+          <p class="title-sub">Review station for a single exam: segments, evidence, three scale scores</p>
+        </div>
+        <div class="masthead-actions">
+          <a class="btn btn-ghost" href="agent-review.html">Clip review</a>
+          <a class="btn btn-ghost" href="agent-flow.html">Agent flow</a>
+          <button class="btn btn-ghost" id="btn-export" type="button">Export JSON</button>
+          <button class="btn btn-primary" id="btn-print" type="button">Print report</button>
+        </div>
+      </div>
+
+      <div class="masthead-bottom">
+        <div class="case-block">
+          <div class="case-switch-wrap">
+            <span class="field-label" id="case-switch-label">Case</span>
+            <div class="case-switch" id="case-switch" role="group" aria-labelledby="case-switch-label"></div>
+          </div>
+          <p class="specimen-line" id="specimen-line">Loading case…</p>
+        </div>
+
+        <dl class="run-meta">
+          <div class="run-meta-item">
+            <dt>QC</dt>
+            <dd>
+              <details class="qc" id="qc">
+                <summary id="qc-summary">—</summary>
+                <div class="qc-panel" id="qc-panel"></div>
+              </details>
+            </dd>
+          </div>
+          <div class="run-meta-item">
+            <dt>Model</dt>
+            <dd id="meta-model">—</dd>
+          </div>
+          <div class="run-meta-item">
+            <dt>Prompt</dt>
+            <dd id="meta-prompt">—</dd>
+          </div>
+          <div class="run-meta-item">
+            <dt>Run</dt>
+            <dd id="meta-created">—</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="qc-print print-only" id="qc-print"></div>
+    </header>
+
+    <main class="workbench" id="workbench">
+      <!-- ░ left: exam run sheet ░ -->
+      <section class="rail-col" aria-labelledby="rail-title">
+        <div class="col-head">
+          <h2 id="rail-title">Exam run sheet</h2>
+          <p class="col-note" id="rail-note">—</p>
+        </div>
+
+        <div class="clock">
+          <div class="clock-labels">
+            <span>0.0 s</span>
+            <span id="clock-duration">—</span>
+          </div>
+          <div class="clock-track" id="clock-track" aria-hidden="true"></div>
+          <p class="clock-caption" id="clock-caption"></p>
+        </div>
+
+        <ol class="state-run" id="state-run"></ol>
+
+        <p class="rail-foot">
+          One row per canonical state. Segments are never merged; each attempt is kept
+          and scored separately. Empty rows mean the state was not captured in this run.
+        </p>
+      </section>
+
+      <!-- ░ centre: evidence stage ░ -->
+      <section class="stage-col" id="stage" aria-labelledby="stage-title">
+        <div class="col-head stage-head">
+          <h2 id="stage-title">Evidence stage</h2>
+          <p class="col-note" id="stage-meta">—</p>
+        </div>
+
+        <div class="plate">
+          <svg id="face-plate" viewBox="0 0 400 500" role="img" aria-labelledby="plate-title plate-desc">
+            <title id="plate-title">Schematic facial plate</title>
+            <desc id="plate-desc">Frontal schematic with a dashed midline axis, landmark ticks, and five highlighted facial-nerve regions used to locate the evidence of the selected score item. The plate is a locator diagram, not a measurement.</desc>
+            <defs>
+              <pattern id="plate-dots" width="12" height="12" patternUnits="userSpaceOnUse">
+                <circle cx="1" cy="1" r="0.7" fill="#0B4F4A" opacity="0.14"/>
+              </pattern>
+              <pattern id="plate-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <line x1="0" y1="0" x2="0" y2="6" stroke="#A9B7AE" stroke-width="1"/>
+              </pattern>
+            </defs>
+
+            <rect x="10" y="10" width="380" height="480" fill="url(#plate-dots)"/>
+            <g class="plate-frame" fill="none" stroke="#A9B7AE" stroke-width="1">
+              <rect x="10" y="10" width="380" height="480"/>
+              <path d="M10 40h6M10 80h6M10 120h6M10 160h6M10 200h6M10 240h6M10 280h6M10 320h6M10 360h6M10 400h6M10 440h6M10 480h6"/>
+              <path d="M40 490v-6M80 490v-6M120 490v-6M160 490v-6M200 490v-6M240 490v-6M280 490v-6M320 490v-6M360 490v-6"/>
+            </g>
+
+            <!-- neck / shoulders behind the head -->
+            <path class="plate-neck" d="M160 374 L152 462 L248 462 L240 374 Z" fill="#EEEDE3" stroke="#B9C4BC" stroke-width="1"/>
+            <path d="M24 484 C82 466 128 464 152 470 M248 470 C272 464 318 466 376 484" fill="none" stroke="#B9C4BC" stroke-width="1"/>
+            <path d="M158 448 Q200 440 242 448" fill="none" stroke="#B9C4BC" stroke-width="0.9" opacity="0.8"/>
+
+            <!-- head -->
+            <path class="plate-head" d="M200 58 C168 58 143 74 132 102 C122 126 119 152 117 180 C114 208 116 232 124 258 C131 282 141 306 154 328 C166 348 181 366 200 374 C219 366 234 348 246 328 C259 306 269 282 276 258 C284 232 286 208 283 180 C281 152 278 126 268 102 C257 74 232 58 200 58 Z" fill="#F8F7F0" stroke="#8FA098" stroke-width="1.4"/>
+            <path d="M113 214 a10 18 0 1 0 0 36 a10 18 0 1 0 0 -36" fill="#F8F7F0" stroke="#8FA098" stroke-width="1.2"/>
+            <path d="M287 214 a10 18 0 1 0 0 36 a10 18 0 1 0 0 -36" fill="#F8F7F0" stroke="#8FA098" stroke-width="1.2"/>
+
+            <!-- five Sydney regions -->
+            <g class="zone" data-region="temporal">
+              <path d="M128 126 C160 110 240 110 272 126 L278 178 C240 162 160 162 122 178 Z"/>
+            </g>
+            <g class="zone" data-region="zygomatic">
+              <path d="M120 188 C158 172 242 172 280 188 L288 242 C242 224 158 224 112 242 Z"/>
+            </g>
+            <g class="zone" data-region="buccal">
+              <path d="M112 250 C156 234 244 234 288 250 L280 302 C242 286 158 286 120 302 Z"/>
+            </g>
+            <g class="zone" data-region="marginal_mandibular">
+              <path d="M124 312 C158 296 242 296 276 312 L266 376 C234 356 166 356 134 376 Z"/>
+            </g>
+            <g class="zone" data-region="cervical">
+              <path d="M154 406 L246 406 L252 468 L148 468 Z"/>
+            </g>
+
+            <!-- features -->
+            <g class="plate-features" fill="none" stroke="#14201F" stroke-linecap="round">
+              <path d="M140 158 Q158 146 180 155" stroke-width="1.6"/>
+              <path d="M260 158 Q242 146 220 155" stroke-width="1.6"/>
+              <path d="M136 196 Q156 184 176 196 Q156 208 136 196 Z" stroke-width="1.2" fill="#F8F7F0"/>
+              <path d="M224 196 Q244 184 264 196 Q244 208 224 196 Z" stroke-width="1.2" fill="#F8F7F0"/>
+              <path d="M200 208 C197 228 195 246 193 256 C190 263 187 266 183 268" stroke-width="1.2"/>
+              <path d="M193 256 C197 260 204 260 207 256 C210 263 213 266 217 268" stroke-width="1.2"/>
+              <path d="M157 312 Q178 300 200 307 Q222 300 243 312 Q222 330 200 325 Q178 330 157 312 Z" stroke-width="1.3" fill="#F8F7F0"/>
+              <path d="M157 312 Q200 321 243 312" stroke-width="1"/>
+              <path d="M150 274 Q158 289 166 300" stroke-width="0.9" opacity="0.55"/>
+              <path d="M250 274 Q242 289 234 300" stroke-width="0.9" opacity="0.55"/>
+              <path d="M180 396 Q200 404 220 396" stroke-width="0.9" opacity="0.5"/>
+              <path d="M146 430 Q170 442 194 438" stroke-width="0.8" opacity="0.45"/>
+              <path d="M254 430 Q230 442 206 438" stroke-width="0.8" opacity="0.45"/>
+            </g>
+            <circle class="iris" cx="156" cy="196" r="3.4" fill="#14201F" opacity="0.78"/>
+            <circle class="iris" cx="244" cy="196" r="3.4" fill="#14201F" opacity="0.78"/>
+
+            <!-- midline axis + zone boundary ticks -->
+            <g class="plate-axis">
+              <line x1="200" y1="88" x2="200" y2="468" stroke="#0B4F4A" stroke-width="1" stroke-dasharray="5 5" opacity="0.55"/>
+              <path d="M194 182h12M194 240h12M194 300h12M194 372h12M194 408h12" stroke="#0B4F4A" stroke-width="1" opacity="0.4"/>
+            </g>
+
+            <!-- landmarks -->
+            <g class="landmarks" fill="#14201F" opacity="0.5">
+              <circle cx="200" cy="116" r="2"/>
+              <circle cx="159" cy="158" r="2"/>
+              <circle cx="241" cy="158" r="2"/>
+              <circle cx="156" cy="196" r="2.2"/>
+              <circle cx="244" cy="196" r="2.2"/>
+              <circle cx="136" cy="196" r="2"/>
+              <circle cx="264" cy="196" r="2"/>
+              <circle cx="200" cy="256" r="2"/>
+              <circle cx="151" cy="283" r="2"/>
+              <circle cx="249" cy="283" r="2"/>
+              <circle cx="157" cy="312" r="2"/>
+              <circle cx="243" cy="312" r="2"/>
+              <circle cx="200" cy="360" r="2"/>
+              <circle cx="151" cy="332" r="2"/>
+              <circle cx="249" cy="332" r="2"/>
+              <circle cx="200" cy="432" r="2"/>
+            </g>
+
+            <!-- active-zone label, filled by JS -->
+            <text id="plate-zone-label" class="plate-zone-label" x="24" y="34" font-size="11" fill="#0B4F4A"></text>
+          </svg>
+
+          <aside class="plate-readout" aria-label="Evidence readout">
+            <p class="readout-time" id="readout-time">—</p>
+            <p class="readout-caption" id="readout-caption">no evidence selected</p>
+            <dl class="readout-list" id="readout-list"></dl>
+          </aside>
+        </div>
+
+        <p class="plate-caption">
+          Schematic plate: dashed midline, landmark ticks, five regions from top — temporal,
+          zygomatic, buccal, marginal mandibular, cervical. It locates evidence; it is not a
+          measurement and not patient imaging.
+        </p>
+
+        <div class="stage-lower">
+          <figure class="keyframe" id="keyframe">
+            <div class="keyframe-frame" id="keyframe-frame"></div>
+            <figcaption id="keyframe-caption">No keyframe.</figcaption>
+          </figure>
+
+          <div class="why">
+            <div class="why-head">
+              <h3 id="why-title">Model rationale</h3>
+              <p class="why-context" id="why-context">—</p>
+            </div>
+            <p class="why-text" id="why-text">Select a score item in the right-hand column to trace its evidence.</p>
+            <p class="why-meta" id="why-meta"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ░ right: scale ledgers ░ -->
+      <aside class="scales-col" aria-labelledby="scales-title">
+        <div class="col-head">
+          <h2 id="scales-title">Scale scores</h2>
+          <p class="col-note" id="scales-note">AI output · rule-engine totals</p>
+        </div>
+        <div class="gt-status" id="gt-status"></div>
+        <div id="scales"></div>
+        <div class="print-footer print-only" id="print-footer"></div>
+      </aside>
+    </main>
+
+    <footer class="statusbar">
+      <p class="disclaimer">
+        Research prototype. Not a diagnosis. VLM output here is a deterministic mock on a
+        synthetic fixture; T4 landmark measurement was skipped.
+      </p>
+      <p class="legend">
+        <span class="legend-item"><span class="conf-dot conf-high" aria-hidden="true"></span> high</span>
+        <span class="legend-item"><span class="conf-dot conf-moderate" aria-hidden="true"></span> moderate</span>
+        <span class="legend-item"><span class="conf-dot conf-low" aria-hidden="true"></span> low</span>
+        <span class="legend-sep" aria-hidden="true"></span>
+        <span class="legend-item"><span class="dash" aria-hidden="true">—</span> no clinician GT</span>
+        <span class="legend-sep" aria-hidden="true"></span>
+        <span class="legend-item keys">Keys: <kbd>1</kbd><kbd>2</kbd> case · <kbd>←</kbd><kbd>→</kbd> segment · <kbd>Esc</kbd> clear trace · <kbd>P</kbd> print</span>
+      </p>
+    </footer>
+  </div>
+
+  <div class="fatal" id="fatal" hidden>
+    <h2>Could not load the case data</h2>
+    <p id="fatal-detail"></p>
+    <p>Start the page with <code>python web/serve.py</code> and open
+      <code>http://127.0.0.1:8080/</code>. The page fetches <code>data/cases.json</code> and
+      evidence images under <code>/outputs/</code>, so opening <code>index.html</code> from disk
+      will not work.</p>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

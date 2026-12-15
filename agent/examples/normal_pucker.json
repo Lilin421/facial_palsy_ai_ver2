@@ -1,0 +1,33 @@
+{
+  "example_type": "synthetic_illustrative_example",
+  "disclaimer": "Synthetic illustrative example written for agent calibration. Not patient data. Not a clinical assessment, ground truth, or validated reference.",
+  "expected_interpretation": "Complete, sustained, symmetric lip pucker with forward protrusion and full lip seal; maps to sb.vol_lip_pucker=5, sb.synk_lip_pucker=0, and supports syd.buccal.",
+  "analysis": {
+    "action": "lip_pucker",
+    "clip_path": "clips/lip_pucker_01.mp4",
+    "status": "ok",
+    "affected_side": "none",
+    "observations": [
+      "Both lips protrude forward and remain rounded throughout the hold.",
+      "Lip seal is complete with no air leak or asymmetry at peak.",
+      "No eye narrowing, forehead recruitment, or neck movement during or after the pucker."
+    ],
+    "regional_scores": {
+      "movement_0_5": 5,
+      "asymmetry_0_1": 0.05,
+      "synkinesis_0_3": 0,
+      "lip_protrusion_0_1": 0.9,
+      "mouth_rounding_0_1": 0.9,
+      "lip_seal_0_1": 1.0
+    },
+    "confidence": "high",
+    "evidence_frames": [
+      {"time_sec": 19.1, "path": "frames/lip_pucker_01/onset.jpg", "phase": "onset"},
+      {"time_sec": 20.4, "path": "frames/lip_pucker_01/peak.jpg", "phase": "peak"},
+      {"time_sec": 21.6, "path": "frames/lip_pucker_01/offset.jpg", "phase": "offset"}
+    ],
+    "uncertainties": [],
+    "model": "Qwen/Qwen4-35B-A3B-FP8",
+    "prompt_version": "actions/lip_pucker@v1"
+  }
+}

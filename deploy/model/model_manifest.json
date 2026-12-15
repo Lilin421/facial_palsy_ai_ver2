@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "manifest_name": "facial_palsy-qwen4",
+  "updated_at": "2026-12-08",
+  "purpose": "Offline preparation for Qwen4-35B-A3B inference weights. This machine has no internet access, so this file is the source of truth for what to download where; it is not a record of a completed download.",
+  "important_notes": [
+    "All sizes in this file are ESTIMATES derived from parameter count x bytes-per-weight plus typical vision-encoder/tokenizer overhead. They were NOT measured against the real repository (this machine is offline and cannot query the HF API).",
+    "Each entry carries size_is_estimate: true. After the first real download on a networked machine, replace the estimate with the measured size AND record per-file SHA256 values in a lockfile.",
+    "Do not put the weights in git. models/ is git-ignored; this manifest is the only model artifact that belongs in the repo.",
+    "GPUs listed here are recommendations for a single-node vLLM deployment, not vendor guarantees. Video input at 1M context makes KV cache, not weights, the binding constraint; validate max_model_len before trusting the GPU numbers."
+  ],
+  "default_variant": "bf16",
+  "disk_buffer_gb": 20,
+  "variants": [
+    {
+      "variant": "bf16",
+      "repo_id": "Qwen/Qwen4-35B-A3B",
+      "display_name": "Qwen4-35B-A3B (BF16)",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+      "gated": false,
+      "weight_format": "safetensors (BF16)",
+      "architecture": "MoE decoder with vision encoder (multimodal)",
+      "total_params_b": 35,
+      "active_params_b": 3,
+      "modalities": ["text", "image", "video"],
+      "video_sampling_fps_default": 2,
+      "context_window_tokens": 1000000,
+      "estimated_size_gb": 74,
+      "estimated_size_gb_range": [70, 80],
+      "size_is_estimate": true,
+      "size_note": "estimate = 35B params x 2 bytes (~70 GB) + vision encoder / index / tokenizer overhead; confirm with the repo's safetensors.index.json after the first real download",
+      "min_gpu_vram_gb": 80,
+      "recommended_gpu": [
+        "1x H100 80GB / A100 80GB (weights fit; keep max_model_len modest for video)",
+        "2x H100/A100 80GB with tensor parallel if long-video KV cache is needed"
+      ],
+      "gpu_note": "estimate only; verify with vLLM --gpu-memory-utilization and a real video clip",
+      "download_include": [
+        "config.json",
+        "generation_config.json",
+        "tokenizer_config.json",
+        "tokenizer.json",
+        "vocab.json",
+        "merges.txt",
+        "chat_template.jinja",
+        "preprocessor_config.json",
+        "video_preprocessor_config.json",
+        "*.safetensors",
+        "*.safetensors.index.json"
+      ],
+      "required_files": [
+        "config.json",
+        "generation_config.json",
+        "tokenizer_config.json",
+        "tokenizer.json",
+        "*.safetensors.index.json"
+      ],
+      "recommended_files": [
+        "vocab.json",
+        "merges.txt",
+        "preprocessor_config.json",
+        "video_preprocessor_config.json"
+      ],
+      "verify_files_note": "required_files are the minimum set checked by scripts/download_qwen4.py after download; the exact preprocessor/tokenizer filenames must be confirmed from the real repo file listing on the first networked run."
+    },
+    {
+      "variant": "fp8",
+      "repo_id": "Qwen/Qwen4-35B-A3B-FP8",
+      "display_name": "Qwen4-35B-A3B-FP8 (FP8 block-quantized)",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8",
+      "gated": false,
+      "weight_format": "safetensors (FP8)",
+      "architecture": "MoE decoder with vision encoder (multimodal)",
+      "total_params_b": 35,
+      "active_params_b": 3,
+      "modalities": ["text", "image", "video"],
+      "video_sampling_fps_default": 2,
+      "context_window_tokens": 1000000,
+      "estimated_size_gb": 37,
+      "estimated_size_gb_range": [35, 40],
+      "size_is_estimate": true,
+      "size_note": "estimate = 35B params x 1 byte (~35 GB) + scale factors / vision encoder / index overhead",
+      "min_gpu_vram_gb": 48,
+      "recommended_gpu": [
+        "1x H100 80GB (recommended)",
+        "1x L40S 48GB (tight; short clips only)",
+        "1x A6000 48GB (tight; short clips only)"
+      ],
+      "gpu_note": "estimate only; FP8 kernels require Hopper/Ada-class GPUs in vLLM, confirm before buying time",
+      "download_include": [
+        "config.json",
+        "generation_config.json",
+        "tokenizer_config.json",
+        "tokenizer.json",
+        "vocab.json",
+        "merges.txt",
+        "chat_template.jinja",
+        "preprocessor_config.json",
+        "video_preprocessor_config.json",
+        "*.safetensors",
+        "*.safetensors.index.json"
+      ],
+      "required_files": [
+        "config.json",
+        "generation_config.json",
+        "tokenizer_config.json",
+        "tokenizer.json",
+        "*.safetensors.index.json"
+      ],
+      "recommended_files": [
+        "vocab.json",
+        "merges.txt",
+        "preprocessor_config.json",
+        "video_preprocessor_config.json"
+      ],
+      "verify_files_note": "same minimum set as BF16; confirm the real file listing on first networked run."
+    },
+    {
+      "variant": "4bit",
+      "repo_id": "Qwen/Qwen4-35B-A3B",
+      "display_name": "Qwen4-35B-A3B 4-bit (local quantization recipe)",
+      "license": "Apache-2.0",
+      "license_url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+      "gated": false,
+      "weight_format": "safetensors (4-bit; requires on-the-fly or offline quantization, e.g. AWQ/GPTQ/NF4)",
+      "architecture": "MoE decoder with vision encoder (multimodal)",
+      "total_params_b": 35,
+      "active_params_b": 3,
+      "modalities": ["text", "image", "video"],
+      "video_sampling_fps_default": 2,
+      "context_window_tokens": 1000000,
+      "estimated_size_gb": 20,
+      "estimated_size_gb_range": [18, 25],
+      "size_is_estimate": true,
+      "size_note": "estimate = 35B params x 0.5 byte (~17.5 GB) + quantization metadata + vision encoder. There is no confirmed public 4-bit repo id for this model at the time of writing; 03_requirements_v0.3.md cites a third-party 21-25 GB combined footprint, which is consistent with this range but unverified.",
+      "min_gpu_vram_gb": 32,
+      "recommended_gpu": [
+        "1x L40S 48GB / A6000 48GB (recommended)",
+        "1x RTX 4090 24GB (very tight; short clips / limited max_model_len only)"
+      ],
+      "gpu_note": "estimate only; 4-bit MoE quality for clinical scoring is UNVALIDATED - do not use for scoring without an A/B against BF16 on the 2 smoke-test videos",
+      "download_include": [
+        "config.json",
+        "generation_config.json",
+        "tokenizer_config.json",
+        "tokenizer.json",
+        "vocab.json",
+        "merges.txt",
+        "chat_template.jinja",
+        "preprocessor_config.json",
+        "video_preprocessor_config.json",
+        "*.safetensors",
+        "*.safetensors.index.json"
+      ],
+      "required_files": [
+        "config.json",
+        "generation_config.json",
+        "tokenizer_config.json",
+        "tokenizer.json",
+        "*.safetensors.index.json"
+      ],
+      "recommended_files": [
+        "vocab.json",
+        "merges.txt",
+        "preprocessor_config.json",
+        "video_preprocessor_config.json"
+      ],
+      "verify_files_note": "point --repo/--variant at the actual quantized repo once it exists; the file set differs per quantization tool."
+    }
+  ],
+  "verification": {
+    "method": "huggingface_hub validates LFS objects on download (sha256 from the repo's LFS metadata); after download compare local file sizes against the repo file listing and record sha256 per file.",
+    "record_after_download": [
+      "repo_id, revision (commit sha), variant, measured total bytes, file count",
+      "per-file sha256 for config.json / tokenizer files / *.safetensors.index.json / *.safetensors",
+      "GPU model, driver, CUDA, vLLM version used for the first successful serve"
+    ],
+    "commands": [
+      "python scripts/download_qwen4.py --dry-run",
+      "python scripts/download_qwen4.py --repo Qwen/Qwen4-35B-A3B --local-dir models/Qwen4-35B-A3B",
+      "Get-FileHash <file> -Algorithm SHA256   (Windows)",
+      "sha256sum <file>                        (Linux)"
+    ],
+    "checksum_manifest": null
+  },
+  "license_note": "Both published repositories are Apache-2.0 open weights per the project requirements doc. Re-check the model card license page before redistribution or commercial deployment; this manifest is not a substitute for the license text."
+}

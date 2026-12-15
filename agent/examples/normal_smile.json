@@ -1,0 +1,37 @@
+{
+  "example_type": "synthetic_illustrative_example",
+  "disclaimer": "Synthetic illustrative example written for agent calibration. Not patient data. Not a clinical assessment, ground truth, or validated reference.",
+  "expected_interpretation": "Complete, symmetric broad smile with full commissure and cheek excursion and visible teeth; maps to sb.vol_smile=5, sb.synk_smile=0 and syd.buccal=3.",
+  "analysis": {
+    "action": "big_smile",
+    "clip_path": "clips/big_smile_01.mp4",
+    "status": "ok",
+    "affected_side": "none",
+    "observations": [
+      "Oral commissures elevate and move laterally symmetrically during Big Smile.",
+      "Cheeks elevate fully on both sides with deep, symmetric nasolabial folds.",
+      "Upper teeth are broadly visible on both sides at peak."
+    ],
+    "regional_scores": {
+      "movement_0_5": 5,
+      "asymmetry_0_1": 0.0,
+      "synkinesis_0_3": 0,
+      "corner_excursion_left_0_1": 0.9,
+      "corner_excursion_right_0_1": 0.9,
+      "nasolabial_fold_left_0_1": 0.9,
+      "nasolabial_fold_right_0_1": 0.9,
+      "teeth_visibility_0_1": 0.9,
+      "cheek_elevation_left_0_1": 0.9,
+      "cheek_elevation_right_0_1": 0.9
+    },
+    "confidence": "high",
+    "evidence_frames": [
+      {"time_sec": 13.4, "path": "frames/big_smile_01/onset.jpg", "phase": "onset"},
+      {"time_sec": 15.2, "path": "frames/big_smile_01/peak.jpg", "phase": "peak"},
+      {"time_sec": 17.1, "path": "frames/big_smile_01/offset.jpg", "phase": "offset"}
+    ],
+    "uncertainties": [],
+    "model": "Qwen/Qwen4-35B-A3B-FP8",
+    "prompt_version": "actions/big_smile@v1"
+  }
+}

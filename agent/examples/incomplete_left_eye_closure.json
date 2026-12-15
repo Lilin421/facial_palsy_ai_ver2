@@ -1,0 +1,37 @@
+{
+  "example_type": "synthetic_illustrative_example",
+  "disclaimer": "Synthetic illustrative example written for agent calibration. Not patient data. Not a clinical assessment, ground truth, or validated reference.",
+  "expected_interpretation": "Complete right closure and nearly complete left closure with a small residual left fissure; illustrates 'attempted, incomplete' wording. Maps to sb.vol_eye_closure=4 with a note that incomplete closure is an HB boundary and must be interpreted with the forced-closure clip, not from this clip alone.",
+  "analysis": {
+    "action": "gentle_eye_closure",
+    "clip_path": "clips/gentle_eye_closure_01.mp4",
+    "status": "ok",
+    "affected_side": "left",
+    "observations": [
+      "Right eyelids close completely and effortlessly.",
+      "Left eyelids almost meet, with a narrow residual palpebral fissure and slight scleral show.",
+      "No brow furrow or cheek elevation, consistent with gentle rather than forced closure.",
+      "Both eyes reopen symmetrically; no synkinesis observed during or after closure."
+    ],
+    "regional_scores": {
+      "movement_0_5": 4,
+      "asymmetry_0_1": 0.2,
+      "synkinesis_0_3": 0,
+      "closure_completeness_left_0_1": 0.75,
+      "closure_completeness_right_0_1": 1.0,
+      "scleral_show_left_0_1": 0.25,
+      "scleral_show_right_0_1": 0.0
+    },
+    "confidence": "moderate",
+    "evidence_frames": [
+      {"time_sec": 7.3, "path": "frames/gentle_eye_closure_01/onset.jpg", "phase": "onset"},
+      {"time_sec": 8.6, "path": "frames/gentle_eye_closure_01/peak.jpg", "phase": "peak"},
+      {"time_sec": 9.9, "path": "frames/gentle_eye_closure_01/offset.jpg", "phase": "offset"}
+    ],
+    "uncertainties": [
+      "Mild glasses glare over the left lateral canthus at peak makes the residual fissure slightly hard to measure."
+    ],
+    "model": "Qwen/Qwen4-35B-A3B-FP8",
+    "prompt_version": "actions/gentle_eye_closure@v1"
+  }
+}
