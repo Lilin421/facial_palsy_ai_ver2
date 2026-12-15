@@ -17,7 +17,7 @@ data/*.mp4
 data/*.mov
 data/video/
 web/screenshots/agent-review*.png
-web/screenshots/agent-flow.png
+web/screenshots/agent-flow*.png
 
 # Local scratch / private reference material
 .tmp/
