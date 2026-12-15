@@ -94,15 +94,15 @@ POST /api/agent/review
 | Step | Before (v5) | Unified 4 fps (`mock_exam`) | Unified 2 fps (`mock_exam_2fps`) |
 |---|---:|---:|---:|
 | Clipping prompt | 89,339 (6 fps) | **60,233** | **30,533** |
-| First-pass analysis prompt | 291,664 | **210,480** | **213,776** |
-| Critic prompt | 52,317 | **25,995** | **30,000** |
+| First-pass analysis prompt | 291,664 | **210,480** | **193,906** |
+| Critic prompt | 52,317 | **25,995** | **19,870** |
 | Total prompt | 343,981 | **296,708** | **244,309** |
 | Total completion | 8,372 | 9,695 | 9,339 |
 | Clipping call time | — | 18.57 s | 17.89 s |
 
 2 fps clipping cuts clipping prompt by **49.3%** (30,533 vs 60,233), video tokens
 by **50.5%** (29,108 vs 58,808), and total prompt by **17.7%** (244,309 vs
-296,708). Clipping wall time was nearly unchanged (17.9 vs 18.6 s), so the
+296,708; −29.0% vs the old v5 total). Clipping wall time was nearly unchanged (17.9 vs 18.6 s), so the
 saving is tokens/latency headroom rather than a large wall-time win.
 
 **Accuracy (mock video, reviewer-calibrated clipping prompt):** 2 fps returned
@@ -140,10 +140,10 @@ MediaPipe features/landmarks are local and cost no API tokens.
 - report confidence moderate (project rules/crosswalk cap); decision support only.
 
 **2 fps experiment (`outputs/agent/mock_exam_2fps`)**: same 13 clips and
-boundaries; first pass 15 calls, 213,776 prompt / 8,200 completion; critic 2
-flagged (`gentle_smile`, `big_smile`), both downgraded; final scores identical
-(HB I / Sunnybrook 100 / Sydney 15 + synk 0); total prompt 244,309, completion
-9,339.
+boundaries; first pass 15 calls, 193,906 prompt / 7,306 completion; critic 2
+flagged (`gentle_smile`, `big_smile`), both downgraded, 19,870 prompt / 894
+completion; final scores identical (HB I / Sunnybrook 100 / Sydney 15 + synk 0);
+total prompt 244,309, completion 9,339.
 
 `workflow.json` records stages, tokens, timing, scores, artifacts, and the
 review URL. `model_inputs.json` records the original clip, model clip, bbox, and
