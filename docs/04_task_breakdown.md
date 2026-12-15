@@ -1,24 +1,24 @@
-﻿# ä»»åŠ¡æ‹†è§£ v0.1ï¼š2 æ¡è§†é¢‘ smoke test
+# 任务拆解 v0.1：2 条视频 smoke test
 
-> ç›®æ ‡ï¼šæŠŠ `03_requirements_v0.3.md` æ‹†æˆå¯å¹¶è¡Œæ‰§è¡Œçš„å·¥ç¨‹ä»»åŠ¡ï¼Œäº¤ç»™å…¶ä»– agent å®žçŽ°ï¼›æœ¬è½®åªåšâ€œèƒ½è·‘é€šâ€çš„æœ€å°é“¾è·¯ï¼Œä¸åšç»Ÿè®¡éªŒè¯ã€ä¸åšå®Œæ•´ UIã€‚
+> 目标：把 `03_requirements_v0.3.md` 拆成可并行执行的工程任务，交给其他 agent 实现；本轮只做“能跑通”的最小链路，不做统计验证、不做完整 UI。
 >
-> è§’è‰²ï¼šlead è´Ÿè´£æŽ¥å£/ä»»åŠ¡æ¿/é›†æˆ/éªŒæ”¶ï¼›å„ agent åªæ”¹è‡ªå·± write scope å†…çš„æ–‡ä»¶ã€‚
+> 角色：lead 负责接口/任务板/集成/验收；各 agent 只改自己 write scope 内的文件。
 
-## 1. æœ¬æ¬¡è¦è·‘é€šçš„æœ€å°é“¾è·¯
+## 1. 本次要跑通的最小链路
 
 ```text
-è§†é¢‘æ–‡ä»¶
-  â†’ è¯»å–å…ƒæ•°æ®/è´¨æŽ§
-  â†’ åˆ‡å‡º rest + 12 ç±»è¡¨æƒ…çš„ attempt
-  â†’ å…³é”®ç‚¹/å‡ ä½•æµ‹é‡ + è¯æ®å…³é”®å¸§
-  â†’ VLMï¼ˆQwen4-35B-A3B è‡ªæ‰˜ç®¡ï¼Œæˆ– mockï¼‰é€é¡¹è¯„åˆ†
-  â†’ è§„åˆ™å¼•æ“Žåˆæˆ HB / Sunnybrook / Sydney
-  â†’ è¾“å‡º CaseResult JSONï¼ˆå«é€é¡¹åˆ†ã€è¯æ®ã€ç‰ˆæœ¬ï¼‰
+视频文件
+  → 读取元数据/质控
+  → 切出 rest + 12 类表情的 attempt
+  → 关键点/几何测量 + 证据关键帧
+  → VLM（Qwen4-35B-A3B 自托管，或 mock）逐项评分
+  → 规则引擎合成 HB / Sunnybrook / Sydney
+  → 输出 CaseResult JSON（含逐项分、证据、版本）
 ```
 
-**ä¸åš**ï¼šå®Œæ•´å‰ç«¯ã€PDFã€ç»Ÿè®¡æ£€éªŒã€çºµå‘ã€eFACEã€çœŸå®ž GPU é›†ç¾¤è°ƒåº¦ã€‚
+**不做**：完整前端、PDF、统计检验、纵向、eFACE、真实 GPU 集群调度。
 
-## 2. ç›®å½•ä¸Žå†™å…¥èŒƒå›´
+## 2. 目录与写入范围
 
 ```text
 facial_palsy/
@@ -26,14 +26,14 @@ facial_palsy/
   README.md                       # T1
   src/fp/
     __init__.py                   # T1
-    core/                         # T1ï¼šå¥‘çº¦ã€æ ‡ç­¾ã€é…ç½®ã€JSON
-    ingest/                       # T2ï¼šè§†é¢‘è¯»å–ã€è´¨æŽ§
-    segment/                      # T3ï¼šæ—¶é—´å®šä½
-    measure/                      # T4ï¼šå…³é”®ç‚¹ã€æµ‹é‡ã€è¯æ®
-    vlm/                          # T5ï¼šVLM å®¢æˆ·ç«¯ã€promptã€schema
-    scales/                       # T6ï¼šä¸‰é‡è¡¨è§„åˆ™ã€æ ¡éªŒã€GT å¯¹æ¯”
-    pipeline/                     # T7ï¼šç¼–æŽ’ï¼ˆleadï¼‰
-    cli.py                        # T7ï¼ˆleadï¼‰
+    core/                         # T1：契约、标签、配置、JSON
+    ingest/                       # T2：视频读取、质控
+    segment/                      # T3：时间定位
+    measure/                      # T4：关键点、测量、证据
+    vlm/                          # T5：VLM 客户端、prompt、schema
+    scales/                       # T6：三量表规则、校验、GT 对比
+    pipeline/                     # T7：编排（lead）
+    cli.py                        # T7（lead）
   prompts/                        # T5
   tests/
     test_core.py                  # T1
@@ -43,15 +43,15 @@ facial_palsy/
     test_vlm.py                   # T5
     test_scales.py                # T6
     test_pipeline.py              # T7
-  web/                            # T8ï¼ˆåŽç»­ï¼‰
+  web/                            # T8（后续）
   docs/                           # lead
 ```
 
-**è§„åˆ™**ï¼šæ¯ä¸ª agent åªå†™è‡ªå·±èŒƒå›´å†…çš„æ–‡ä»¶ï¼›éœ€è¦æ”¹åˆ«äººçš„æŽ¥å£ï¼Œå…ˆåœ¨ä»»åŠ¡é‡Œç•™è¨€/æŠ¥å‘Šï¼Œä¸è¦ç›´æŽ¥æ”¹ã€‚
+**规则**：每个 agent 只写自己范围内的文件；需要改别人的接口，先在任务里留言/报告，不要直接改。
 
-## 3. å…±äº«å¥‘çº¦ï¼ˆT1 å¿…é¡»å®žçŽ°ï¼‰
+## 3. 共享契约（T1 必须实现）
 
-`src/fp/core/labels.py`ï¼š
+`src/fp/core/labels.py`：
 
 ```python
 LABELS = [
@@ -71,7 +71,7 @@ LABELS = [
 ]
 ```
 
-`src/fp/core/models.py`ï¼šç”¨ dataclassï¼Œæä¾› `to_dict()`ï¼Œå­—æ®µå¦‚ä¸‹ï¼ˆå¯åŠ é»˜è®¤å€¼ï¼Œä¸è¦æ”¹å­—æ®µåï¼‰ï¼š
+`src/fp/core/models.py`：用 dataclass，提供 `to_dict()`，字段如下（可加默认值，不要改字段名）：
 
 ```python
 @dataclass
@@ -97,7 +97,7 @@ class QcReport:
 @dataclass
 class Segment:
     segment_id: str
-    label: str                        # LABELS ä¹‹ä¸€
+    label: str                        # LABELS 之一
     start_sec: float
     end_sec: float
     confidence: float                 # 0-1
@@ -139,7 +139,7 @@ class ScaleScore:
     items: list[ItemScore]
     confidence: str = "moderate"
     notes: str = ""
-    synkinesis_total: float | None = None   # ä»… Sydney ç”¨
+    synkinesis_total: float | None = None   # 仅 Sydney 用
 
 @dataclass
 class GTComparison:
@@ -163,7 +163,7 @@ class CaseResult:
     created_at: str = ""
 ```
 
-`src/fp/core/config.py`ï¼š
+`src/fp/core/config.py`：
 
 ```python
 @dataclass
@@ -177,49 +177,49 @@ class AppConfig:
     max_frames_per_clip: int = 16
 ```
 
-`src/fp/core/jsonio.py`ï¼š`dump_json(obj, path)`ã€`load_json(path)`ï¼Œå¤„ç† dataclass åµŒå¥—å’Œ `Path`ã€‚
+`src/fp/core/jsonio.py`：`dump_json(obj, path)`、`load_json(path)`，处理 dataclass 嵌套和 `Path`。
 
-### 3.1 ç»Ÿä¸€ item_idï¼ˆT5/T6 å¿…é¡»ä¸€è‡´ï¼‰
+### 3.1 统一 item_id（T5/T6 必须一致）
 
-- **HB**ï¼š`hb.grade`ï¼ˆ1â€“6ï¼‰ã€`hb.rest_symmetry`ã€`hb.voluntary_motion`ã€`hb.synkinesis`
-- **Sunnybrook**ï¼š`sb.rest_eye`ã€`sb.rest_cheek`ã€`sb.rest_mouth`ã€`sb.vol_forehead`ã€`sb.vol_eye_closure`ã€`sb.vol_smile`ã€`sb.vol_snarl`ã€`sb.vol_lip_pucker`ã€`sb.synk_forehead`ã€`sb.synk_eye_closure`ã€`sb.synk_smile`ã€`sb.synk_snarl`ã€`sb.synk_lip_pucker`ã€`sb.composite`
-- **Sydney**ï¼š`syd.temporal`ã€`syd.zygomatic`ã€`syd.buccal`ã€`syd.marginal_mandibular`ã€`syd.cervical`ã€`syd.synkinesis`ã€`syd.movement_total`
+- **HB**：`hb.grade`（1–6）、`hb.rest_symmetry`、`hb.voluntary_motion`、`hb.synkinesis`
+- **Sunnybrook**：`sb.rest_eye`、`sb.rest_cheek`、`sb.rest_mouth`、`sb.vol_forehead`、`sb.vol_eye_closure`、`sb.vol_smile`、`sb.vol_snarl`、`sb.vol_lip_pucker`、`sb.synk_forehead`、`sb.synk_eye_closure`、`sb.synk_smile`、`sb.synk_snarl`、`sb.synk_lip_pucker`、`sb.composite`
+- **Sydney**：`syd.temporal`、`syd.zygomatic`、`syd.buccal`、`syd.marginal_mandibular`、`syd.cervical`、`syd.synkinesis`、`syd.movement_total`
 
-`ScaleScore.total`ï¼šHB ä¸º 1â€“6ï¼›Sunnybrook ä¸º composite 0â€“100ï¼›Sydney ä¸º movement_total 0â€“15ï¼Œ`synkinesis_total` å•ç‹¬ 0â€“3ã€‚
+`ScaleScore.total`：HB 为 1–6；Sunnybrook 为 composite 0–100；Sydney 为 movement_total 0–15，`synkinesis_total` 单独 0–3。
 
-## 4. ä»»åŠ¡æ¿
+## 4. 任务板
 
-| ID | ä»»åŠ¡ | å†™å…¥èŒƒå›´ | ä¾èµ– | äº¤ä»˜/éªŒæ”¶ |
+| ID | 任务 | 写入范围 | 依赖 | 交付/验收 |
 |---|---|---|---|---|
-| T1 | ä»“åº“éª¨æž¶ + å…±äº«å¥‘çº¦ | `pyproject.toml`, `README.md`, `src/fp/__init__.py`, `src/fp/core/`, `tests/test_core.py` | æ—  | å¯ importï¼›`pytest tests/test_core.py` é€šè¿‡ï¼›å­—æ®µåä¸å˜ |
-| T2 | è§†é¢‘è¯»å– + è´¨æŽ§ | `src/fp/ingest/`, `tests/test_ingest.py` | T1 | `probe_video` / `run_qc` å¯¹åˆæˆè§†é¢‘å¯ç”¨ï¼›ç¼ºå¤±æ–‡ä»¶æŠ¥é”™æ¸…æ™° |
-| T3 | 13 ç±»æ—¶é—´å®šä½ | `src/fp/segment/`, `tests/test_segment.py` | T1 | è¾“å‡º `list[Segment]`ï¼ŒæŽ’åºã€ä¸é‡å ã€attempt_index æ­£ç¡®ï¼›æœ‰è¾¹ç•Œç”¨ä¾‹ |
-| T4 | å…³é”®ç‚¹/æµ‹é‡/è¯æ® | `src/fp/measure/`, `tests/test_measure.py` | T1 | **æœ¬è½®è·³è¿‡**ï¼›pipeline ç”¨ T7 æœ€å°å…³é”®å¸§è¯æ®ï¼Œä¸ä¾èµ– T4 |
-| T5 | VLM é€‚é… + prompt + JSON schema | `src/fp/vlm/`, `prompts/`, `tests/test_vlm.py` | T1 | `MockVLMClient` è¿”å›ž schema åˆæ³• JSONï¼›`OpenAICompatVLMClient` å¯æŒ‡å‘ vLLMï¼›è¶…æ—¶/é‡è¯•æœ‰å¤„ç† |
-| T6 | ä¸‰é‡è¡¨è§„åˆ™ + GT å¯¹æ¯” | `src/fp/scales/`, `tests/test_scales.py` | T1 | æ­£å¸¸/ä¸¥é‡/ç¼ºå¤±/Sydney åˆ†å¼€çš„è¾¹ç•Œç”¨ä¾‹é€šè¿‡ï¼›æ€»åˆ†å…¬å¼æ­£ç¡® |
-| T7 | ç¼–æŽ’ + CLI + 2 æ¡è§†é¢‘è·‘é€š | `src/fp/pipeline/`, `src/fp/cli.py`, `tests/test_pipeline.py` | T1â€“T6 | `python -m fp.cli run --video ... --out ...` äº§å‡º `CaseResult` JSONï¼›mock æ¨¡å¼å¯è·‘ |
-| T8 | å‰ç«¯å¯è§†åŒ– | `web/` | T7 | åŽç»­ï¼šæ—¶é—´è½´ã€é€é¡¹åˆ†ã€è¯æ®è·³è½¬ã€PDF |
-| T9 | PDF æŠ¥å‘Š | `src/fp/report/` | T7 | åŽç»­ï¼šä¸‰é‡è¡¨æ€»åˆ†+ç»†åˆ†+ç†ç”± |
+| T1 | 仓库骨架 + 共享契约 | `pyproject.toml`, `README.md`, `src/fp/__init__.py`, `src/fp/core/`, `tests/test_core.py` | 无 | 可 import；`pytest tests/test_core.py` 通过；字段名不变 |
+| T2 | 视频读取 + 质控 | `src/fp/ingest/`, `tests/test_ingest.py` | T1 | `probe_video` / `run_qc` 对合成视频可用；缺失文件报错清晰 |
+| T3 | 13 类时间定位 | `src/fp/segment/`, `tests/test_segment.py` | T1 | 输出 `list[Segment]`，排序、不重叠、attempt_index 正确；有边界用例 |
+| T4 | 关键点/测量/证据 | `src/fp/measure/`, `tests/test_measure.py` | T1 | **本轮跳过**；pipeline 用 T7 最小关键帧证据，不依赖 T4 |
+| T5 | VLM 适配 + prompt + JSON schema | `src/fp/vlm/`, `prompts/`, `tests/test_vlm.py` | T1 | `MockVLMClient` 返回 schema 合法 JSON；`OpenAICompatVLMClient` 可指向 vLLM；超时/重试有处理 |
+| T6 | 三量表规则 + GT 对比 | `src/fp/scales/`, `tests/test_scales.py` | T1 | 正常/严重/缺失/Sydney 分开的边界用例通过；总分公式正确 |
+| T7 | 编排 + CLI + 2 条视频跑通 | `src/fp/pipeline/`, `src/fp/cli.py`, `tests/test_pipeline.py` | T1–T6 | `python -m fp.cli run --video ... --out ...` 产出 `CaseResult` JSON；mock 模式可跑 |
+| T8 | 前端可视化 | `web/` | T7 | 后续：时间轴、逐项分、证据跳转、PDF |
+| T9 | PDF 报告 | `src/fp/report/` | T7 | 后续：三量表总分+细分+理由 |
 
-## 5. å¹¶è¡Œé¡ºåº
+## 5. 并行顺序
 
-1. T1 å·²å®Œæˆã€‚
-2. T2/T3/T5/T6 å·²å®Œæˆï¼›**T4 æŒ‰ç”¨æˆ·è¦æ±‚è·³è¿‡**ã€‚
-3. T7 å·²å®Œæˆï¼ˆmock æ¨¡å¼ + åˆæˆè§†é¢‘ç«¯åˆ°ç«¯ï¼‰ã€‚
-4. T8/T9 ç­‰çœŸå®ž 2 æ¡è§†é¢‘è·‘é€šåŽå†åšã€‚
+1. T1 已完成。
+2. T2/T3/T5/T6 已完成；**T4 按用户要求跳过**。
+3. T7 已完成（mock 模式 + 合成视频端到端）。
+4. T8/T9 等真实 2 条视频跑通后再做。
 
-## 6. éœ€è¦ä½ æä¾›
+## 6. 需要你提供
 
-- **2 æ¡è§†é¢‘çš„è·¯å¾„**ï¼ˆä»¥åŠæ‚£ä¾§ã€ä¸¥é‡åº¦ã€ç—…å› ï¼›æœ‰æ²¡æœ‰æ­£å¸¸è§†é¢‘ï¼‰ã€‚
-- **é€é¡¹ GT**ï¼šä¸‰ä¸ªé‡è¡¨çš„ item åˆ† + ç†ç”±ï¼›æ²¡æœ‰çš„é¡¹æ ‡ missingã€‚
-- **VLM ç«¯ç‚¹**ï¼šè‡ªæ‰˜ç®¡ vLLM çš„ `base_url` + model åç§°ï¼›æ²¡æœ‰å°±å…ˆè·‘ mockã€‚
-- **å…ˆä¼˜åŒ–å“ªä¸ªåŠ¨ä½œ**ï¼šsmile / eye closure / å…¶ä»–ã€‚
+- **2 条视频的路径**（以及患侧、严重度、病因；有没有正常视频）。
+- **逐项 GT**：三个量表的 item 分 + 理由；没有的项标 missing。
+- **VLM 端点**：自托管 vLLM 的 `base_url` + model 名称；没有就先跑 mock。
+- **先优化哪个动作**：smile / eye closure / 其他。
 
-## 7. å®Œæˆå®šä¹‰ï¼ˆDoDï¼‰
+## 7. 完成定义（DoD）
 
-- å½“å‰çŽ¯å¢ƒæ²¡æœ‰ pytestï¼Œæµ‹è¯•ç»Ÿä¸€ç”¨æ ‡å‡†åº“ `unittest`ï¼ˆæˆ–çº¯ assert + runnerï¼‰ï¼›å‘½ä»¤ï¼š`python -m unittest discover -s tests -v`ã€‚pyproject é‡Œä¿ç•™ pytest ä½œä¸ºæœªæ¥å¯é€‰ä¾èµ–ã€‚
-- å…¨éƒ¨ `unittest` é€šè¿‡ï¼ˆmock æ¨¡å¼ï¼‰ã€‚
-- 2 æ¡è§†é¢‘èƒ½äº§å‡º `outputs/<video_id>/case.json`ã€‚
-- `case.json` å«ï¼šsegmentsã€evidenceã€ä¸‰é‡è¡¨é€é¡¹åˆ†ã€æ€»åˆ†ã€model/prompt ç‰ˆæœ¬ã€GT å¯¹æ¯”ï¼ˆå¦‚æœ‰ï¼‰ã€‚
-- æ¯ä¸ª item éƒ½èƒ½å›žè·³åˆ°è¯æ®æ—¶é—´/å…³é”®å¸§ã€‚
-- ä¸å®£ç§°ç»Ÿè®¡éªŒè¯ï¼›åªå†™ smoke test ç»“æžœå’Œé”™è¯¯åˆ†æžã€‚
+- 当前环境没有 pytest，测试统一用标准库 `unittest`（或纯 assert + runner）；命令：`python -m unittest discover -s tests -v`。pyproject 里保留 pytest 作为未来可选依赖。
+- 全部 `unittest` 通过（mock 模式）。
+- 2 条视频能产出 `outputs/<video_id>/case.json`。
+- `case.json` 含：segments、evidence、三量表逐项分、总分、model/prompt 版本、GT 对比（如有）。
+- 每个 item 都能回跳到证据时间/关键帧。
+- 不宣称统计验证；只写 smoke test 结果和错误分析。

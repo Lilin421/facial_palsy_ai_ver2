@@ -1,4 +1,4 @@
-﻿# Reproducible Qwen4 clipping run (v3)
+# Reproducible Qwen4 clipping run (v3)
 
 **Date**: 2026-12-14  
 **Scope**: clipping only. No per-expression clinical analysis.  

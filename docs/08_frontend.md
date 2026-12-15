@@ -1,194 +1,194 @@
-﻿# å‰ç«¯ v1ï¼šå¾ªè¯å¤æ ¸å°ï¼ˆFrontend review stationï¼‰
+# 前端 v1：循证复核台（Frontend review station）
 
-**çŠ¶æ€**ï¼šT10 å®Œæˆï¼Œé™æ€å‰ç«¯ v1  
-**æ—¥æœŸ**ï¼š2026-12-08  
-**èŒƒå›´**ï¼š`web/`ã€æœ¬æ–‡ä»¶ã€‚ä¸ä¿®æ”¹ `src/`ï¼Œä¸å¼•å…¥ npm / CDN / å¤–éƒ¨å­—ä½“æˆ–å›¾æ ‡åº“ã€‚  
-**æ•°æ®**ï¼š`outputs/demo/demo_synthetic/case.json`ï¼ˆnormalï¼‰ä¸Ž `outputs/demo_abnormal/demo_synthetic/case.json`ï¼ˆabnormalï¼‰çš„å®Œæ•´ç»“æž„å¿«ç…§ã€‚
+**状态**：T10 完成，静态前端 v1  
+**日期**：2026-12-08  
+**范围**：`web/`、本文件。不修改 `src/`，不引入 npm / CDN / 外部字体或图标库。  
+**数据**：`outputs/demo/demo_synthetic/case.json`（normal）与 `outputs/demo_abnormal/demo_synthetic/case.json`（abnormal）的完整结构快照。
 
 ---
 
-## 1. å¯åŠ¨ä¸Žæ–‡ä»¶
+## 1. 启动与文件
 
 ```powershell
 python web/serve.py              # http://127.0.0.1:8080/
-python web/serve.py --port 8081  # å¯é€‰ç«¯å£
+python web/serve.py --port 8081  # 可选端口
 ```
 
-| æ–‡ä»¶ | ä½œç”¨ |
+| 文件 | 作用 |
 |---|---|
-| `web/index.html` | é¡µé¢éª¨æž¶ï¼›å†…è” SVG è§£å‰–å®šä½æ¿ï¼›æ— å¤–éƒ¨èµ„æº |
-| `web/styles.css` | è®¾è®¡ tokenã€ä¸‰æ å¸ƒå±€ã€å“åº”å¼ã€`@media print` |
-| `web/app.js` | fetch `data/cases.json`ã€æ¸²æŸ“ã€è¯æ®è¿½æº¯ã€é”®ç›˜ã€å¯¼å‡º/æ‰“å° |
-| `web/data/cases.json` | ä¸¤ä¸ª CaseResult çš„å®Œæ•´å¿«ç…§ï¼ˆ`cases[].case` åŽŸæ ·ä¿ç•™ï¼‰ |
-| `web/screenshots/` | è§£å‰–å®šä½æ¿çš„çœŸå®žå…‰æ …åŒ–å›¾ï¼ˆrest åŸºçº¿ / item è¿½æº¯æ€ï¼‰ï¼›æ•´é¡µæˆªå›¾è§ 4.3 çš„é™åˆ¶ |
-| `web/serve.py` | Python stdlib é™æ€æœåŠ¡ï¼›æŠŠ `/outputs/...` æ˜ å°„åˆ°ä»“åº“ `outputs/`ï¼Œæ ¡éªŒè·¯å¾„ä¸è¶Šç•Œ |
+| `web/index.html` | 页面骨架；内联 SVG 解剖定位板；无外部资源 |
+| `web/styles.css` | 设计 token、三栏布局、响应式、`@media print` |
+| `web/app.js` | fetch `data/cases.json`、渲染、证据追溯、键盘、导出/打印 |
+| `web/data/cases.json` | 两个 CaseResult 的完整快照（`cases[].case` 原样保留） |
+| `web/screenshots/` | 解剖定位板的真实光栅化图（rest 基线 / item 追溯态）；整页截图见 4.3 的限制 |
+| `web/serve.py` | Python stdlib 静态服务；把 `/outputs/...` 映射到仓库 `outputs/`，校验路径不越界 |
 
-`web/data/cases.json` ç”± `scripts/build_web_cases.py` ä»Žä¸¤ä¸ª `case.json` åˆå¹¶ç”Ÿæˆï¼ˆé¡µé¢è¿è¡Œä¸éœ€è¦å®ƒï¼Œåªæœ‰æ¢æ•°æ®æ—¶é‡è·‘ï¼‰ï¼š
+`web/data/cases.json` 由 `scripts/build_web_cases.py` 从两个 `case.json` 合并生成（页面运行不需要它，只有换数据时重跑）：
 
 ```powershell
 python scripts/build_web_cases.py
-# æˆ–æŒ‡å®šæ–°ç—…ä¾‹ï¼š
+# 或指定新病例：
 python scripts/build_web_cases.py --case patient01=outputs/patient01/case.json
 ```
 
-é¡µé¢è¿è¡Œæ—¶ä¸åšä»»ä½•æž„å»ºã€‚
+页面运行时不做任何构建。
 
-æœåŠ¡ç«¯è¦ç‚¹ï¼š
+服务端要点：
 
-- `/`ã€`/styles.css`ã€`/app.js`ã€`/data/*`ã€`/screenshots/*` ä»Ž `web/` æä¾›ï¼›
-- `/outputs/*` ä»Žä»“åº“æ ¹æä¾›ï¼Œå› æ­¤ `case.json` é‡Œçš„ `keyframe_path`ï¼ˆ`outputs\...`ï¼‰å¯ç›´æŽ¥åŠ è½½ï¼›
-- è¯·æ±‚è·¯å¾„ resolve åŽå¿…é¡»è½åœ¨å…è®¸æ ¹ç›®å½•å†…ï¼Œ`/outputs/../pyproject.toml` è¿”å›ž 404ï¼›
-- `Cache-Control: no-store`ï¼›æ—¥å¿—è¾“å‡ºå¯¹ Windows éž UTF-8 æŽ§åˆ¶å°åšäº†å®¹é”™ã€‚
+- `/`、`/styles.css`、`/app.js`、`/data/*`、`/screenshots/*` 从 `web/` 提供；
+- `/outputs/*` 从仓库根提供，因此 `case.json` 里的 `keyframe_path`（`outputs\...`）可直接加载；
+- 请求路径 resolve 后必须落在允许根目录内，`/outputs/../pyproject.toml` 返回 404；
+- `Cache-Control: no-store`；日志输出对 Windows 非 UTF-8 控制台做了容错。
 
 ---
 
-## 2. è®¾è®¡è®¡åˆ’ï¼ˆå…ˆ planï¼‰
+## 2. 设计计划（先 plan）
 
-### 2.1 æ¦‚å¿µ
+### 2.1 概念
 
-ä¸æ˜¯ dashboardï¼Œä¹Ÿä¸æ˜¯ SaaS å¡ç‰‡å¢™ã€‚æ¦‚å¿µæ˜¯**ä¸´åºŠæ‰‹æœ¯å›¾è°±ï¼ˆoperative atlas plateï¼‰+ ä»ªè¡¨è¯»æ•°**ï¼šä¸€å¼ éª¨ç™½çº¸é¢ä¸Šçš„ä¸‰æ å·¥ä½œå°ï¼Œå·¦æ æ˜¯æ£€æŸ¥é¡ºåºè¡¨ï¼Œä¸­æ æ˜¯ä¸€å—â€œæ ‡å®šæ¿â€å’Œå®ƒçš„è¯»æ•°ï¼Œå³æ æ˜¯æ‰“å°åœ¨è–„çº¿å°è´¦ä¸Šçš„é‡è¡¨ã€‚ç”¨æˆ·ï¼ˆå¤æ ¸åŒ»ç”Ÿ / ç ”ç©¶è€…ï¼‰çš„ä¸»è¦åŠ¨ä½œæ˜¯**ä»Žä¸€ä¸ªåˆ†æ•°å›žæº¯åˆ°ç”»é¢é‡Œçš„æŸä¸€ç§’**ï¼Œæ‰€ä»¥è¯æ®é“¾è€Œä¸æ˜¯æ€»åˆ†æ˜¯é¡µé¢çš„é‡å¿ƒã€‚
+不是 dashboard，也不是 SaaS 卡片墙。概念是**临床手术图谱（operative atlas plate）+ 仪表读数**：一张骨白纸面上的三栏工作台，左栏是检查顺序表，中栏是一块“标定板”和它的读数，右栏是打印在薄线台账上的量表。用户（复核医生 / 研究者）的主要动作是**从一个分数回溯到画面里的某一秒**，所以证据链而不是总分是页面的重心。
 
-### 2.2 è‰²å½© token
+### 2.2 色彩 token
 
-| Token | å€¼ | ç”¨é€” |
+| Token | 值 | 用途 |
 |---|---|---|
-| scrub | `#0B4F4A` | é¡¶éƒ¨ mastheadã€é€‰ä¸­çš„ segmentã€ä¸»çº¿/è½´çº¿ |
-| scrub-deep | `#073632` | æ€»åˆ†æ•°å­—ã€åœ¨æµ…åº•ä¸Šçš„å¼ºè°ƒ |
-| bone | `#F1F0E8` | é¡µé¢çº¸é¢ |
-| chalk | `#FAF9F2` | ä¸­æ èˆžå°ã€chip åº•è‰² |
-| iodine | `#D08A2E` | **åªç»™è¯æ®**ï¼šè¯æ®æ—¶é—´æ¸¸æ ‡ã€é€‰ä¸­è¡Œã€é€‰ä¸­è§£å‰–åŒºã€QC warn |
-| ink | `#14201F` | æ­£æ–‡ |
-| ink-muted | `#5C6B66` | æ¬¡çº§è¯»æ•° |
-| hairline / strong | `#C9D2CB` / `#A9B7AE` | å°è´¦ç»†çº¿ã€åˆ†éš” |
+| scrub | `#0B4F4A` | 顶部 masthead、选中的 segment、主线/轴线 |
+| scrub-deep | `#073632` | 总分数字、在浅底上的强调 |
+| bone | `#F1F0E8` | 页面纸面 |
+| chalk | `#FAF9F2` | 中栏舞台、chip 底色 |
+| iodine | `#D08A2E` | **只给证据**：证据时间游标、选中行、选中解剖区、QC warn |
+| ink | `#14201F` | 正文 |
+| ink-muted | `#5C6B66` | 次级读数 |
+| hairline / strong | `#C9D2CB` / `#A9B7AE` | 台账细线、分隔 |
 
-ä¸å¯¹â€œå¥½/åâ€ä½¿ç”¨çº¢ç»¿ï¼Œé¿å…è‰²ç›²æ­§ä¹‰ï¼šçŠ¶æ€é æ–‡å­—ï¼ˆ`not captured`ã€`missing`ï¼‰ä¸Žçº¿åž‹/å¡«å……ç¼–ç ï¼Œç¥ç€è‰²åªè¡¨ç¤ºâ€œæ­£åœ¨è¢«è¿½æº¯çš„è¯æ®â€ã€‚
+不对“好/坏”使用红绿，避免色盲歧义：状态靠文字（`not captured`、`missing`）与线型/填充编码，琥珀色只表示“正在被追溯的证据”。
 
-### 2.3 å­—ä½“ï¼ˆå…¨éƒ¨ç³»ç»Ÿå­—ä½“ï¼Œæ— å¤–éƒ¨åŠ è½½ï¼‰
+### 2.3 字体（全部系统字体，无外部加载）
 
-- displayï¼š`Iowan Old Style â†’ Palatino Linotype â†’ Palatino â†’ Georgia`ï¼Œç”¨äºŽé¡µé¢æ ‡é¢˜ã€é‡è¡¨åã€æ€»åˆ†æ•°å­—ã€æ¨¡åž‹ç†ç”±ï¼›
-- æ­£æ–‡/UIï¼š`Segoe UI Variable Text â†’ Aptos â†’ Segoe UI â†’ system-ui`ï¼›
-- æ•°æ®ï¼š`Cascadia Mono â†’ Consolas â†’ SF Mono â†’ ui-monospace`ï¼Œåªç”¨äºŽæ—¶é—´æˆ³ã€åˆ†æ•°ã€ç‰ˆæœ¬å·ã€æµ‹é‡å€¼ã€‚
+- display：`Iowan Old Style → Palatino Linotype → Palatino → Georgia`，用于页面标题、量表名、总分数字、模型理由；
+- 正文/UI：`Segoe UI Variable Text → Aptos → Segoe UI → system-ui`；
+- 数据：`Cascadia Mono → Consolas → SF Mono → ui-monospace`，只用于时间戳、分数、版本号、测量值。
 
-### 2.4 å¸ƒå±€
+### 2.4 布局
 
 ```text
-â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-â”‚ Facial nerve function                              [Export JSON][Print]  â”‚  teal band
-â”‚ Case [Normal][Abnormal]   QC warn Â· 4 issues  Model â€¦  Prompt v0.1  Runâ€¦ â”‚
-â”œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¬â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”¤
-â”‚ Exam run sheet     â”‚ Rest Â· 00:00.0â€“08:00.0 Â· attempt 1  â”‚ Scale scores  â”‚
-â”‚ 0.0s â”€â”€â”€â”€â”€â”€ 8.0s   â”‚ â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”  00:04.0      â”‚ GT æœªåŠ è½½æç¤º â”‚
-â”‚ 01 Rest â–“ a1       â”‚ â”‚  è§£å‰–å®šä½æ¿ SVG   â”‚  segment/æ—¶é—´  â”‚ HB    I       â”‚
-â”‚ 02 Raise eyebrows â€”â”‚ â”‚  ä¸­çº¿/å…³é”®ç‚¹/5åŒº  â”‚  æµ‹é‡/å åŠ  ç¼ºå¤±â”‚ é€é¡¹å°è´¦ GTåˆ— â”‚
-â”‚ â€¦ï¼ˆ13 ä¸ªçŠ¶æ€ï¼‰     â”‚ â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜                â”‚ Sunnybrook 100â”‚
-â”‚                    â”‚ [å…³é”®å¸§]  Model rationale / ç†ç”±     â”‚ Sydney 15 +0/3â”‚
-â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”´â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Facial nerve function                              [Export JSON][Print]  │  teal band
+│ Case [Normal][Abnormal]   QC warn · 4 issues  Model …  Prompt v0.1  Run… │
+├────────────────────┬────────────────────────────────────┬───────────────┤
+│ Exam run sheet     │ Rest · 00:00.0–08:00.0 · attempt 1  │ Scale scores  │
+│ 0.0s ────── 8.0s   │ ┌──────────────────┐  00:04.0      │ GT 未加载提示 │
+│ 01 Rest ▓ a1       │ │  解剖定位板 SVG   │  segment/时间  │ HB    I       │
+│ 02 Raise eyebrows —│ │  中线/关键点/5区  │  测量/叠加 缺失│ 逐项台账 GT列 │
+│ …（13 个状态）     │ └──────────────────┘                │ Sunnybrook 100│
+│                    │ [关键帧]  Model rationale / 理由     │ Sydney 15 +0/3│
+└────────────────────┴────────────────────────────────────┴───────────────┘
 ```
 
-- æ•´ä½“å·¦å¯¹é½ï¼›æ•°å­—åœ¨å°è´¦åˆ—å†…å³å¯¹é½ã€‚
-- ä¸‰æ ä»¥ 1px ç»†çº¿åˆ†éš”ï¼Œå„è‡ªç‹¬ç«‹æ»šåŠ¨ï¼›<1180px æ”¹ä¸ºå•åˆ—å †å ï¼ˆå·¦â†’ä¸­â†’å³ï¼‰ï¼Œ<760px å†åŽ‹ç¼©ã€‚
-- åºå·ï¼ˆ01â€“13ï¼‰åªç”¨åœ¨**çœŸå®žåºåˆ—**ï¼ˆ13 ä¸ªçŠ¶æ€ï¼‰ï¼›æ—¶é—´è½´åˆ»åº¦åªå›´ç»•çœŸå®ž 8 ç§’æ—¶é•¿ã€‚
+- 整体左对齐；数字在台账列内右对齐。
+- 三栏以 1px 细线分隔，各自独立滚动；<1180px 改为单列堆叠（左→中→右），<760px 再压缩。
+- 序号（01–13）只用在**真实序列**（13 个状态）；时间轴刻度只围绕真实 8 秒时长。
 
-### 2.5 åŽŸåˆ™
+### 2.5 原则
 
-1. **è¯æ®å…ˆäºŽåˆ†æ•°**ï¼šä¸­æ æ˜¯é‡å¿ƒï¼Œå³æ æ˜¯ç´¢å¼•ï¼›ç‚¹åˆ†æ•°åº”æ”¹å˜ä¸­æ çš„ç”»é¢è¯æ®ã€‚
-2. **ç»“æž„å³ä¿¡æ¯**ï¼šç»†çº¿ã€åºå·ã€åˆ»åº¦éƒ½ç¼–ç çœŸå®žç»“æž„ï¼ˆçŠ¶æ€åºåˆ—ã€æ—¶é—´ã€å°è´¦åˆ—ï¼‰ï¼Œä¸åšè£…é¥°æ€§ eyebrowã€‚
-3. **è¯šå®žæ ‡è®°**ï¼š`not captured in this run`ã€`No clinician GT loaded`ã€`none Â· T4 skipped`ã€mock fixture æç¤ºå…¨éƒ¨æ˜¾å¼å‡ºçŽ°ï¼Œç¼ºå¤±ä¸è¡¥å€¼ã€‚
-4. **å”¯ä¸€è®°å¿†ç‚¹**ï¼šä¸­æ çš„è§£å‰–å®šä½æ¿ï¼ˆä¸­çº¿ã€å…³é”®ç‚¹ã€5 ä¸ª Sydney åˆ†æ”¯åŒºï¼‰ï¼Œéš segment / item å˜åŒ–ç”¨ç¥ç€è‰²é«˜äº®ï¼›å…¶ä½™ä¿æŒå®‰é™ã€‚
-5. åŠ¨æ•ˆåªåœ¨ç”¨æˆ·æ“ä½œæ—¶å‘ç”Ÿï¼ˆé«˜äº®/æ¸¸æ ‡å˜åŒ–ï¼‰ï¼Œ`prefers-reduced-motion` ä¸‹å…³é—­ã€‚
+1. **证据先于分数**：中栏是重心，右栏是索引；点分数应改变中栏的画面证据。
+2. **结构即信息**：细线、序号、刻度都编码真实结构（状态序列、时间、台账列），不做装饰性 eyebrow。
+3. **诚实标记**：`not captured in this run`、`No clinician GT loaded`、`none · T4 skipped`、mock fixture 提示全部显式出现，缺失不补值。
+4. **唯一记忆点**：中栏的解剖定位板（中线、关键点、5 个 Sydney 分支区），随 segment / item 变化用琥珀色高亮；其余保持安静。
+5. 动效只在用户操作时发生（高亮/游标变化），`prefers-reduced-motion` 下关闭。
 
-### 2.6 å¯¹é»˜è®¤é£Žæ ¼çš„è‡ªæˆ‘æ‰¹è¯„ï¼ˆbuild å‰ä¿®è®¢ï¼‰
+### 2.6 对默认风格的自我批评（build 前修订）
 
-| é»˜è®¤ä¼šåšçš„äº‹ | è¿™é‡Œæ”¹æˆ | ä¸ºä»€ä¹ˆ |
+| 默认会做的事 | 这里改成 | 为什么 |
 |---|---|---|
-| KPI æ•°å­—å¡ / ä»ªè¡¨ç›˜å¡ç‰‡å¢™ | ç»†çº¿å°è´¦ + æ‰‹æœ¯å›¾è°±å¼å®šä½æ¿ | æœ¬ä»»åŠ¡è¦â€œå›žè·³è¯æ®â€ï¼Œå¡ç‰‡å¢™ä¼šåˆ‡æ–­è¯æ®ä¸Žåˆ†æ•°çš„å…³ç³» |
-| ç±³ç™½ + é™¶åœŸè‰² / è¿‘é»‘ + è§å…‰è‰² | æ·± scrub teal + bone çº¸é¢ + å•ä¸€ iodine è¯æ®è‰² | é¿å… AI é»˜è®¤é…è‰²ï¼›teal æ¥è‡ªæ‰‹æœ¯è¡£/æ£€æŸ¥åºŠè¯­æ±‡ |
-| æ¯ä¸ª section åŠ å…¨å¤§å†™ eyebrowã€ä¸­é—´ç‚¹ä¸² | ä»…ç”¨çœŸå®žçš„ç»“æž„æ ‡ç­¾ï¼ˆItem/AI/Conf/GTã€Run noteï¼‰å’Œ 13 è¿žå· | ç»“æž„å¿…é¡»ç¼–ç ä¿¡æ¯ |
-| åœ†è§’ã€é˜´å½±ã€æ¸å˜å¼ºè°ƒ | 0 radiusã€æ— é˜´å½±ã€hairline | åƒå™¨æ¢°ä¸Žå°è´¦ï¼Œè€Œä¸æ˜¯ç½‘é¡µæ¨¡æ¿ |
-| æ¯ä¸ªå­—éƒ½ç”¨ mono | mono åªç»™æ•°æ®ï¼›æ ‡é¢˜ç”¨è¡¬çº¿ï¼›æ­£æ–‡ç”¨ä¸´åºŠ sans | ä¿ç•™â€œä»ªè¡¨è¯»æ•°â€çš„å±€éƒ¨æ€§ï¼Œé¿å…æ•´é¡µç»ˆç«¯é£Ž |
-| ç”¨çº¢è‰²è¡¨ç¤ºå¼‚å¸¸/ç¼ºå¤± | ç¼ºå¤±ç”¨æ–‡å­—ä¸Žæ–œä½“ï¼›ç¥ç€åªè¡¨ç¤ºè¢«è¿½æº¯çš„è¯æ® | è‰²ç›²å‹å¥½ï¼Œä¹Ÿé¿å…æŠŠâ€œç¼ºå¤±â€è¯¯è¯»æˆâ€œå·®â€ |
+| KPI 数字卡 / 仪表盘卡片墙 | 细线台账 + 手术图谱式定位板 | 本任务要“回跳证据”，卡片墙会切断证据与分数的关系 |
+| 米白 + 陶土色 / 近黑 + 荧光色 | 深 scrub teal + bone 纸面 + 单一 iodine 证据色 | 避免 AI 默认配色；teal 来自手术衣/检查床语汇 |
+| 每个 section 加全大写 eyebrow、中间点串 | 仅用真实的结构标签（Item/AI/Conf/GT、Run note）和 13 连号 | 结构必须编码信息 |
+| 圆角、阴影、渐变强调 | 0 radius、无阴影、hairline | 像器械与台账，而不是网页模板 |
+| 每个字都用 mono | mono 只给数据；标题用衬线；正文用临床 sans | 保留“仪表读数”的局部性，避免整页终端风 |
+| 用红色表示异常/缺失 | 缺失用文字与斜体；琥珀只表示被追溯的证据 | 色盲友好，也避免把“缺失”误读成“差” |
 
 ---
 
-## 3. ç•Œé¢ä¸Žéœ€æ±‚çš„å¯¹åº”
+## 3. 界面与需求的对应
 
-| éœ€æ±‚ | å®žçŽ° |
+| 需求 | 实现 |
 |---|---|
-| é¡¶éƒ¨ï¼šç—…ä¾‹åˆ‡æ¢ã€æ¨¡åž‹/prompt ç‰ˆæœ¬ã€QC çŠ¶æ€ã€å¯¼å‡º/æ‰“å° | `.masthead`ï¼šNormal/Abnormal åˆ‡æ¢ï¼›`model_version`ã€`prompt_version`ã€`created_at`ï¼›QC å¯å±•å¼€ issues + å…³é”®æŒ‡æ ‡ï¼›`Export JSON`ã€`Print report` |
-| å·¦æ  timelineï¼šrest + 12 è¡¨æƒ… + attemptï¼›ç‚¹å‡»è¿‡æ»¤/å®šä½ | `#clock-track` 8 s åˆ»åº¦ã€segment å—ã€è¯æ®æ¸¸æ ‡ï¼›13 è¡Œ run sheetï¼ˆ`rest` + 12 ä¸ª canonical è¡¨æƒ…ï¼‰ï¼Œæœ‰ segment çš„è¡Œæ˜¾ç¤ºæ—¶é—´ä¸Ž `attempt n`ï¼Œæ—  segment æ˜¾ç¤º `not captured in this run`ï¼›ç‚¹å‡»ä»»æ„ segment é€‰ä¸­å¹¶æ›´æ–°ä¸­æ  |
-| ä¸­æ è¯æ®èˆžå°ï¼šå…³é”®å¸§ã€æ—¶é—´æˆ³ã€æµ‹é‡/ç¼ºå¤±ã€æ¨¡åž‹ç†ç”± | å†…è” SVG è§£å‰–æ¿ï¼ˆä¸­çº¿/å…³é”®ç‚¹/5 åŒºï¼Œéšé€‰æ‹©é«˜äº®ï¼Œsynkinesis ç”¨è™šçº¿ï¼‰ï¼›å…³é”®å¸§ `<img>`ï¼ˆå¤±è´¥æ—¶å†…è” SVG fallbackï¼‰ï¼›`00:04.0` è¯»æ•° + segment/window/attempt/source/qualityï¼›measurements ä¸ºç©ºæ—¶æ˜Žç¡® `none Â· T4 skipped`ï¼›overlay `not produced`ï¼›`Model rationale` / `Segment note` |
-| å³æ ï¼šä¸‰é‡è¡¨é€é¡¹ + æ€»åˆ† + confidence + missingï¼›Sydney synkinesis å•ç‹¬ 0â€“3 | HBï¼ˆgrade Iâ€“VI + 3 ä¸ªæ”¯æŒé¡¹ï¼‰ã€Sunnybrookï¼ˆé™æ¯/éšæ„è¿åŠ¨/synkinesis åˆ†ç»„ï¼Œé€é¡¹ /2ã€/5ã€/3ï¼‰ã€Sydneyï¼ˆ5 åˆ†æ”¯ /3 + ç‹¬ç«‹ synkinesis 0â€“3 æ¡å¸¦ï¼‰ï¼›æ¯è¡Œæœ‰ valueã€confidence ç‚¹ã€GT åˆ—ï¼›`missing` æ˜¾ç¤ºä¸ºæ–œä½“ |
-| GT vs AI é€é¡¹å¯¹æ¯”ï¼›æ—  GT ä¸ä¼ªé€  | æ¯è¡Œ GT åˆ—ç”± `gt_comparisons` é©±åŠ¨ï¼›å½“å‰ä¸ºç©º â†’ é¡¶éƒ¨ç¥ç€æ¡ `No clinician GT loaded`ï¼ŒGT åˆ—ç»Ÿä¸€æ˜¾ç¤º `â€”`ï¼ˆä¸æ˜¯ 0ï¼‰ï¼Œå¹¶æŠŠ delta/ä¸€è‡´/ä¸ä¸€è‡´çš„æ¸²æŸ“è·¯å¾„å†™å¥½ï¼ŒåŽç»­æœ‰ GT å³ç”Ÿæ•ˆ |
-| ç‚¹å‡» item â†’ é«˜äº®å¯¹åº” evidence æ—¶é—´/å…³é”®å¸§ï¼›é”®ç›˜å¯ç”¨ | é€‰ä¸­ item åŽï¼šå®šä½æ¿é«˜äº®å¯¹åº”è§£å‰–åŒºã€æ—¶é’Ÿæ¸¸æ ‡ç§»åˆ°è¯æ®æ—¶é—´ã€å…³é”®å¸§æ¢æˆè¯¥ segment çš„ evidenceã€ç†ç”±åŒºæ¢æˆè¯¥ item çš„ rationaleï¼›item æœ‰ `evidence_ids` æ—¶ä¼˜å…ˆç”¨ï¼›è‹¥è¯¥ item å¯¹åº”çš„è¡¨æƒ… segment æœªè¢«æˆªåˆ°ï¼Œæ˜Žç¡®æ˜¾ç¤º â€œshowing nearest available segment evidence, not item-specific evidenceâ€ã€‚æ‰€æœ‰äº¤äº’å‡ä¸ºåŽŸç”Ÿ `button`ï¼Œå¯è§ focus ring |
-| PDF ç”¨ `window.print()` + print CSS | `Print report` è°ƒ `window.print()`ï¼›`@media print` é‡æ–°æŽ’ç‰ˆä¸ºæŠ¥å‘Šï¼šæ¡ˆä¾‹/ç‰ˆæœ¬/QCã€ä¸‰é‡è¡¨é€é¡¹ + å†…è” rationale + GT åˆ—ã€è¯æ®èˆžå°ï¼ˆå«å…³é”®å¸§ï¼‰ã€run sheetã€å…è´£å£°æ˜Žï¼›éšè—äº¤äº’æŽ§ä»¶ |
-| FR-18 ä¸‰æ ã€è‹±è¯­ UIã€å¤§å±/ç¬”è®°æœ¬è‡ªé€‚åº” | è‹±è¯­æ–‡æ¡ˆï¼›ä¸‰æ  â†’ å•åˆ—ï¼›è‰²ç›²å‹å¥½ï¼›æ— é¼ æ ‡ä¹Ÿå¯å®Œæˆâ€œåˆ‡æ¢ç—…ä¾‹ â†’ é€‰ segment â†’ é€‰ item â†’ æ‰“å°â€ |
-| FR-19 PDF å«ä¸‰é‡è¡¨æ€»åˆ†+ç»†åˆ†+ç†ç”±+ç‰ˆæœ¬ | æ‰“å°ç‰ˆå«æ€»åˆ†ã€é€é¡¹ã€æ¨¡åž‹ç†ç”±ã€GTã€confidenceã€ç¼ºå¤±ã€model/prompt/QC/run æ—¶é—´ä¸Žå…è´£å£°æ˜Ž |
-| 4.3 13 ç±»çŠ¶æ€é¡ºåº | `STATE_LABELS` ä¸Ž `src/fp/core/labels.py` ä¸€è‡´ï¼ˆrest + 12 è¡¨æƒ…ï¼Œgentle/big smile åˆ†å¼€ï¼‰ |
+| 顶部：病例切换、模型/prompt 版本、QC 状态、导出/打印 | `.masthead`：Normal/Abnormal 切换；`model_version`、`prompt_version`、`created_at`；QC 可展开 issues + 关键指标；`Export JSON`、`Print report` |
+| 左栏 timeline：rest + 12 表情 + attempt；点击过滤/定位 | `#clock-track` 8 s 刻度、segment 块、证据游标；13 行 run sheet（`rest` + 12 个 canonical 表情），有 segment 的行显示时间与 `attempt n`，无 segment 显示 `not captured in this run`；点击任意 segment 选中并更新中栏 |
+| 中栏证据舞台：关键帧、时间戳、测量/缺失、模型理由 | 内联 SVG 解剖板（中线/关键点/5 区，随选择高亮，synkinesis 用虚线）；关键帧 `<img>`（失败时内联 SVG fallback）；`00:04.0` 读数 + segment/window/attempt/source/quality；measurements 为空时明确 `none · T4 skipped`；overlay `not produced`；`Model rationale` / `Segment note` |
+| 右栏：三量表逐项 + 总分 + confidence + missing；Sydney synkinesis 单独 0–3 | HB（grade I–VI + 3 个支持项）、Sunnybrook（静息/随意运动/synkinesis 分组，逐项 /2、/5、/3）、Sydney（5 分支 /3 + 独立 synkinesis 0–3 条带）；每行有 value、confidence 点、GT 列；`missing` 显示为斜体 |
+| GT vs AI 逐项对比；无 GT 不伪造 | 每行 GT 列由 `gt_comparisons` 驱动；当前为空 → 顶部琥珀条 `No clinician GT loaded`，GT 列统一显示 `—`（不是 0），并把 delta/一致/不一致的渲染路径写好，后续有 GT 即生效 |
+| 点击 item → 高亮对应 evidence 时间/关键帧；键盘可用 | 选中 item 后：定位板高亮对应解剖区、时钟游标移到证据时间、关键帧换成该 segment 的 evidence、理由区换成该 item 的 rationale；item 有 `evidence_ids` 时优先用；若该 item 对应的表情 segment 未被截到，明确显示 “showing nearest available segment evidence, not item-specific evidence”。所有交互均为原生 `button`，可见 focus ring |
+| PDF 用 `window.print()` + print CSS | `Print report` 调 `window.print()`；`@media print` 重新排版为报告：案例/版本/QC、三量表逐项 + 内联 rationale + GT 列、证据舞台（含关键帧）、run sheet、免责声明；隐藏交互控件 |
+| FR-18 三栏、英语 UI、大屏/笔记本自适应 | 英语文案；三栏 → 单列；色盲友好；无鼠标也可完成“切换病例 → 选 segment → 选 item → 打印” |
+| FR-19 PDF 含三量表总分+细分+理由+版本 | 打印版含总分、逐项、模型理由、GT、confidence、缺失、model/prompt/QC/run 时间与免责声明 |
+| 4.3 13 类状态顺序 | `STATE_LABELS` 与 `src/fp/core/labels.py` 一致（rest + 12 表情，gentle/big smile 分开） |
 
-å…¶ä»–å®žçŽ°ç»†èŠ‚ï¼š
+其他实现细节：
 
-- **æ·±é“¾**ï¼š`#normal`ã€`#abnormal/seg:seg-000-rest`ã€`#abnormal/sb.vol_smile`ã€‚item æ·±é“¾å¯ç›´æŽ¥æŠŠæŸä¸ªè¯æ®åˆ†äº«ç»™åˆ«äººï¼ˆFR-08 è¯æ®é“¾æŽ¥ï¼‰ã€‚
-- **item â†’ segment æ˜ å°„**ï¼šæ²¿ç”¨ `src/fp/vlm/client.py` çš„ `_ITEM_LABELS`ï¼ˆä¾‹å¦‚ `sb.vol_smile â†’ big_smile`ï¼‰ï¼Œä¿è¯ UI ä¸Ž VLM çš„â€œå“ªæ®µæ”¯æ’‘å“ªé¡¹â€ä¸€è‡´ã€‚
-- **å•ä½ä¸ŽèŒƒå›´**ï¼šé€é¡¹ `/2`ã€`/5`ã€`/3`ã€HB gradeâ†’Roman æ¥è‡ª `src/fp/scales/items.py` çš„ `ITEM_RANGES`ï¼›ä¸è‡ªè¡Œå‘æ˜Žé‡è¡¨æœ€å¤§å€¼ã€‚
-- **é”®ç›˜**ï¼š`1`/`2` åˆ‡ç—…ä¾‹ã€`â†`/`â†’` åœ¨å·²æˆª segment é—´ç§»åŠ¨ã€`Esc` æ¸…é™¤ item è¿½æº¯ã€`P` æ‰“å°ï¼›legend æ”¾åœ¨é¡µè„šã€‚
-- **å¯¼å‡º**ï¼š`Export JSON` ä¸‹è½½å½“å‰ caseï¼ˆå«å®Œæ•´ CaseResult + å¯¼å‡ºæ—¶é—´/åœºæ™¯/æ¥æºï¼‰ï¼Œä¸åŒ…å«è§†é¢‘ã€‚
+- **深链**：`#normal`、`#abnormal/seg:seg-000-rest`、`#abnormal/sb.vol_smile`。item 深链可直接把某个证据分享给别人（FR-08 证据链接）。
+- **item → segment 映射**：沿用 `src/fp/vlm/client.py` 的 `_ITEM_LABELS`（例如 `sb.vol_smile → big_smile`），保证 UI 与 VLM 的“哪段支撑哪项”一致。
+- **单位与范围**：逐项 `/2`、`/5`、`/3`、HB grade→Roman 来自 `src/fp/scales/items.py` 的 `ITEM_RANGES`；不自行发明量表最大值。
+- **键盘**：`1`/`2` 切病例、`←`/`→` 在已截 segment 间移动、`Esc` 清除 item 追溯、`P` 打印；legend 放在页脚。
+- **导出**：`Export JSON` 下载当前 case（含完整 CaseResult + 导出时间/场景/来源），不包含视频。
 
 ---
 
-## 4. éªŒè¯
+## 4. 验证
 
-### 4.1 HTTPï¼ˆæœ¬æœºå®žæµ‹ï¼‰
+### 4.1 HTTP（本机实测）
 
 ```text
 GET /                              -> 200  13315 bytes text/html; charset=utf-8
-GET /data/cases.json               -> 200  24955 bytesï¼ˆcases: normal, abnormalï¼‰
+GET /data/cases.json               -> 200  24955 bytes（cases: normal, abnormal）
 GET /outputs/demo/demo_synthetic/evidence/seg-000-rest/seg-000-rest__peak.jpg
                                    -> 200  3084 bytes image/jpeg
 GET /styles.css                    -> 200
 GET /app.js                        -> 200
-GET /outputs/../pyproject.toml     -> 404ï¼ˆè·¯å¾„è¶Šç•Œè¢«æ‹’ï¼‰
+GET /outputs/../pyproject.toml     -> 404（路径越界被拒）
 ```
 
-### 4.2 æµè§ˆå™¨è¡Œä¸ºï¼ˆjsdom åŠŸèƒ½æ€§éªŒè¯ï¼‰
+### 4.2 浏览器行为（jsdom 功能性验证）
 
-æœ¬æ²™ç®±æ— æ³•å¯åŠ¨ Chromiumï¼ˆè§ 4.3ï¼‰ï¼Œå› æ­¤ç”¨ jsdom åŠ è½½çœŸå®žé¡µé¢ + çœŸå®ž HTTP æœåŠ¡åšåŠŸèƒ½å›žå½’ï¼ˆæµ‹è¯•è„šæœ¬ `.tmp/domtest/run.js`ï¼Œjsdom ä»…æµ‹è¯•ä¾èµ–ï¼Œä¸è¿›äº¤ä»˜ç‰©ï¼‰ï¼š
+本沙箱无法启动 Chromium（见 4.3），因此用 jsdom 加载真实页面 + 真实 HTTP 服务做功能回归（测试脚本 `.tmp/domtest/run.js`，jsdom 仅测试依赖，不进交付物）：
 
 ```text
 51/51 checks passed
 ```
 
-è¦†ç›–ï¼šready çŠ¶æ€ã€13 è¡ŒçŠ¶æ€è¡¨ã€12 ä¸ª `not captured`ã€1/13 è®¡æ•°ã€ä¸¤ç—…ä¾‹åˆ‡æ¢ã€
-HB/Sunnybrook/Sydney æ€»åˆ†ï¼ˆnormal `I/100/15`ã€abnormal `III/64/11`ï¼‰ã€Sydney
-synkinesis å•ç‹¬ 0/3 ä¸Ž 1/3ã€GT ç©ºæ€ä¸Ž `â€”` åˆ—ã€å…ˆ /2/5/3 é€é¡¹ã€
-`00:04.0` è¯»æ•°ä¸Ž `/outputs/...` å…³é”®å¸§ URLã€rest çš„ 5 åŒºåŸºçº¿é«˜äº®ã€
-ç‚¹å‡» item åŽçš„ç†ç”±/fallback æ–‡æ¡ˆ/è§£å‰–åŒºé«˜äº®/æ¸¸æ ‡/æ·±é“¾ã€`Esc` æ¸…é™¤ã€
-æ•°å­—é”®åˆ‡ç—…ä¾‹ã€æ‰“å°æŒ‰é’®è°ƒç”¨ `window.print()`ã€å¯¼å‡ºä¸æŠ›é”™ã€
-æ—  console/jsdom é”™è¯¯ã€`#abnormal/sb.vol_smile` æ·±é“¾ã€æ— æ•ˆ hash å›žé€€ã€‚
+覆盖：ready 状态、13 行状态表、12 个 `not captured`、1/13 计数、两病例切换、
+HB/Sunnybrook/Sydney 总分（normal `I/100/15`、abnormal `III/64/11`）、Sydney
+synkinesis 单独 0/3 与 1/3、GT 空态与 `—` 列、先 /2/5/3 逐项、
+`00:04.0` 读数与 `/outputs/...` 关键帧 URL、rest 的 5 区基线高亮、
+点击 item 后的理由/fallback 文案/解剖区高亮/游标/深链、`Esc` 清除、
+数字键切病例、打印按钮调用 `window.print()`、导出不抛错、
+无 console/jsdom 错误、`#abnormal/sb.vol_smile` 深链、无效 hash 回退。
 
-### 4.3 æˆªå›¾ï¼šæ•´é¡µæœªèƒ½ç”Ÿæˆï¼Œè§£å‰–æ¿å·²åšçœŸå®žæ¸²æŸ“
+### 4.3 截图：整页未能生成，解剖板已做真实渲染
 
-æŒ‰è¦æ±‚å°è¯• Edge / Chrome headlessï¼Œå‡è¢«å½“å‰ DSH æ–‡ä»¶æ²™ç®±çš„å‘½åç®¡é“é™åˆ¶æ‹¦æˆªï¼ŒChromium æ— æ³•åˆ›å»º Mojo é€šé“ï¼š
+按要求尝试 Edge / Chrome headless，均被当前 DSH 文件沙箱的命名管道限制拦截，Chromium 无法创建 Mojo 通道：
 
 ```text
 FATAL:mojo\public\cpp\platform\platform_channel.cc:187] Check failed: . : Access is denied. (0x5)
 chrome.exe : ... crash server failed to launch, self-terminating
 ```
 
-å› æ­¤æœ¬æ–‡ä»¶**æ²¡æœ‰æ•´é¡µæˆªå›¾**ï¼›`web/screenshots/` é‡Œåªæœ‰ä»Ž `index.html` åŒä¸€æ®µå†…è” SVG ç”¨ resvg çœŸå®žå…‰æ …åŒ–å‡ºçš„å®šä½æ¿ä¸¤å¼ ï¼ˆä¸æ˜¯æ¨¡æ‹Ÿå›¾ï¼Œä¹Ÿä¸æ˜¯æ•´é¡µï¼‰ï¼š
+因此本文件**没有整页截图**；`web/screenshots/` 里只有从 `index.html` 同一段内联 SVG 用 resvg 真实光栅化出的定位板两张（不是模拟图，也不是整页）：
 
-- `web/screenshots/plate-rest-baseline.png` â€” rest åŸºçº¿ï¼šä¸­çº¿ã€å…³é”®ç‚¹ã€5 ä¸ªè§£å‰–åŒºå‡ä¸ºæµ…å±‚åŸºçº¿
-- `web/screenshots/plate-item-trace.png` â€” é€‰ä¸­ item çš„è¿½æº¯æ€ï¼šzygomatic ç”¨è™šçº¿ï¼ˆsynkinesis çª—å£ï¼‰ï¼Œbuccal / marginal mandibular å®žçº¿é«˜äº®
+- `web/screenshots/plate-rest-baseline.png` — rest 基线：中线、关键点、5 个解剖区均为浅层基线
+- `web/screenshots/plate-item-trace.png` — 选中 item 的追溯态：zygomatic 用虚线（synkinesis 窗口），buccal / marginal mandibular 实线高亮
 
 ![rest baseline plate](../web/screenshots/plate-rest-baseline.png)
 ![item trace plate](../web/screenshots/plate-item-trace.png)
 
-æ•´é¡µè§†è§‰è¯·åœ¨å¸¦æœ‰æ¡Œé¢ä¼šè¯ã€ä¸”æœªè¢«æ²™ç®±é™åˆ¶çš„çŽ¯å¢ƒé‡Œè¡¥å›¾ï¼š
+整页视觉请在带有桌面会话、且未被沙箱限制的环境里补图：
 
 ```powershell
 python web/serve.py
 New-Item -ItemType Directory -Force web/screenshots | Out-Null
 
-# normalï¼ˆé»˜è®¤ï¼‰
+# normal（默认）
 & "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu `
   --hide-scrollbars --window-size=1680,1050 --virtual-time-budget=5000 `
   --screenshot="web\screenshots\normal.png" "http://127.0.0.1:8080/"
@@ -198,30 +198,30 @@ New-Item -ItemType Directory -Force web/screenshots | Out-Null
   --virtual-time-budget=5000 --screenshot="web\screenshots\abnormal.png" `
   "http://127.0.0.1:8080/#abnormal"
 
-# é€‰ä¸­æŸä¸ª itemï¼ˆè¯æ®é«˜äº®çŠ¶æ€ï¼‰
+# 选中某个 item（证据高亮状态）
 & "...msedge.exe" --headless=new --disable-gpu --hide-scrollbars --window-size=1680,1050 `
   --virtual-time-budget=5000 --screenshot="web\screenshots\item-trace.png" `
   "http://127.0.0.1:8080/#abnormal/sb.vol_smile"
 ```
 
-é¢„æœŸæ–‡ä»¶ï¼ˆå°šæœªç”Ÿæˆï¼‰ï¼š`web/screenshots/normal.png`ã€`web/screenshots/abnormal.png`ã€`web/screenshots/item-trace.png`ã€`web/screenshots/mobile.png`ï¼ˆ`--window-size=720,1200` èµ°å•åˆ—å¸ƒå±€ï¼‰ã€‚
+预期文件（尚未生成）：`web/screenshots/normal.png`、`web/screenshots/abnormal.png`、`web/screenshots/item-trace.png`、`web/screenshots/mobile.png`（`--window-size=720,1200` 走单列布局）。
 
 ---
 
-## 5. å·²çŸ¥é™åˆ¶
+## 5. 已知限制
 
-1. **fixture åªæœ‰ 1 ä¸ª rest segmentï¼ˆ8 ç§’ï¼‰ï¼Œ12 ä¸ªè¡¨æƒ…éƒ½æ²¡æœ‰æˆªåˆ°**ã€‚å·¦æ æŒ‰è®¾è®¡æ˜¾ç¤º 12 è¡Œ `not captured in this run`ï¼›è¿™æ˜¯æ•°æ®çœŸå®žçŠ¶æ€ï¼Œä¸æ˜¯æ¸²æŸ“ bugã€‚ç­‰ T3 åœ¨çœŸå®žè§†é¢‘ä¸Šæˆªå‡º 13 ç±»åŽå†çœ‹å®Œæ•´æ—¶é—´è½´ã€‚
-2. **æ²¡æœ‰è§†é¢‘æ’­æ”¾å™¨**ï¼š`case.json` åªæœ‰æœ¬åœ° `data/demo_synthetic.avi` è·¯å¾„ï¼Œæµè§ˆå™¨ä¸èƒ½ç›´æŽ¥æ’­æ”¾è¯¥å®¹å™¨ï¼›å½“å‰â€œæ’­æ”¾â€ç­‰ä»·äºŽ segment + è¯æ®å¸§ã€‚ç­‰ pipeline æä¾› web å¯æ’­è§†é¢‘æˆ–ç‰‡æ®µ URL åŽï¼Œå¯åœ¨ä¸­æ æŽ¥å…¥ `<video>`ï¼Œæ—¶é—´è½´å·²æœ‰ segment åæ ‡å¯ç›´æŽ¥é©±åŠ¨ã€‚
-3. **GT ä¸ºç©º**ï¼š`gt_comparisons` æ˜¯ç©ºæ•°ç»„ï¼Œé¡µé¢åªæ˜¾ç¤ºç©ºæ€ï¼›é€é¡¹ GT å¯¹æ¯”é€»è¾‘å·²æŒ‰ `GTComparison`ï¼ˆ`gt_value/ai_value/delta/agree`ï¼‰å®žçŽ°ï¼Œæœ‰ GT æ—¶è‡ªåŠ¨å‡ºçŽ°æ•°å€¼ã€Î” ä¸Žä¸ä¸€è‡´è¡Œå·¦ä¾§æ ‡è®°ã€‚
-4. **VLM æ˜¯ mockã€T4 è·³è¿‡**ï¼šè¯æ®å¸§æ˜¯åˆæˆçš„å ä½å¸§ï¼ˆç°åº•æ–¹å—ï¼‰ï¼Œä¸æ˜¯äººè„¸ï¼›`measurements` ä¸ºç©ºã€`overlay_path` ä¸º nullï¼Œé¡µé¢æ˜Žç¡®å†™ `none Â· T4 skipped` å’Œ `not produced`ã€‚å®šä½æ¿æ˜¯ç¤ºæ„å›¾ï¼Œä¸æ˜¯æ‚£è€…å½±åƒï¼Œé¡µå†…ä¹Ÿæ ‡æ³¨äº†è¿™ä¸€ç‚¹ã€‚
-5. **ç³»ç»Ÿå­—ä½“ä¾èµ–**ï¼šæ— å¤–éƒ¨å­—ä½“ï¼›Windows ç¼ºå°‘ Palatino Linotype / Cascadia Mono æ—¶å›žé€€ Georgia / Consolasï¼Œè§†è§‰ç•¥æœ‰å·®å¼‚ã€‚
-6. **æˆªå›¾å—é™**ï¼šè§ 4.3ï¼Œéœ€åœ¨æ²™ç®±å¤–è¡¥å›¾ã€‚
-7. é¡µè„šä¸Žæ‰“å°é¡µæ˜Žç¡®å†™ â€œResearch prototype / mock output / not a diagnosisâ€ï¼Œä¸å®£ç§°ä¸´åºŠç»“è®ºã€‚
+1. **fixture 只有 1 个 rest segment（8 秒），12 个表情都没有截到**。左栏按设计显示 12 行 `not captured in this run`；这是数据真实状态，不是渲染 bug。等 T3 在真实视频上截出 13 类后再看完整时间轴。
+2. **没有视频播放器**：`case.json` 只有本地 `data/demo_synthetic.avi` 路径，浏览器不能直接播放该容器；当前“播放”等价于 segment + 证据帧。等 pipeline 提供 web 可播视频或片段 URL 后，可在中栏接入 `<video>`，时间轴已有 segment 坐标可直接驱动。
+3. **GT 为空**：`gt_comparisons` 是空数组，页面只显示空态；逐项 GT 对比逻辑已按 `GTComparison`（`gt_value/ai_value/delta/agree`）实现，有 GT 时自动出现数值、Δ 与不一致行左侧标记。
+4. **VLM 是 mock、T4 跳过**：证据帧是合成的占位帧（灰底方块），不是人脸；`measurements` 为空、`overlay_path` 为 null，页面明确写 `none · T4 skipped` 和 `not produced`。定位板是示意图，不是患者影像，页内也标注了这一点。
+5. **系统字体依赖**：无外部字体；Windows 缺少 Palatino Linotype / Cascadia Mono 时回退 Georgia / Consolas，视觉略有差异。
+6. **截图受限**：见 4.3，需在沙箱外补图。
+7. 页脚与打印页明确写 “Research prototype / mock output / not a diagnosis”，不宣称临床结论。
 
-## 6. åŽç»­å¯æŽ¥çš„æ‰©å±•ç‚¹ï¼ˆä¸æ”¹ç»“æž„ï¼‰
+## 6. 后续可接的扩展点（不改结构）
 
-- çœŸå®ž pipeline è¾“å‡ºæ›´å¤š segment/evidence åŽï¼Œç›´æŽ¥é‡è·‘ `web/data/cases.json` ç”Ÿæˆè„šæœ¬ï¼Œæ—¶é—´è½´/è¯æ®/é€é¡¹ item è‡ªåŠ¨æŒ‰æ•°æ®æ¸²æŸ“ã€‚
-- GT å½•å…¥åŽ `gt_comparisons` å¡«å……ï¼ŒGT åˆ—ä¸Ž Î” è‡ªåŠ¨ç”Ÿæ•ˆï¼›å¦‚éœ€â€œAI vs åŒ»ç”Ÿ vs ä»²è£â€å¤šåˆ—ï¼Œå¯åœ¨åŒä¸€åˆ—æ¨¡åž‹ä¸Šæ‰©å±• `gt_comparisons` åˆ†ç»„ã€‚
-- è§†é¢‘æŽ¥å…¥åŽï¼šä¸­æ  `<video>` + ç”¨ segment `start_sec/end_sec` å’Œ evidence `time_sec` é©±åŠ¨ seekï¼ŒçŽ°æœ‰æ¸¸æ ‡é€»è¾‘å¯ç›´æŽ¥å¤ç”¨ã€‚
-- è¯æ® `overlay_path` æœ‰å€¼æ—¶ï¼šåœ¨ä¸­æ å…³é”®å¸§ä¸Šå åŠ ï¼ˆå½“å‰å·²é¢„ç•™ overlay è¯»æ•°è¡Œï¼Œä¸ºç©ºæ—¶æ˜¾ç¤º `not produced`ï¼‰ã€‚
-- ä¸­æ–‡ UIï¼šæ–‡æ¡ˆé›†ä¸­åœ¨ HTML ä¸Ž `app.js` çš„æ ‡ç­¾å¸¸é‡ä¸­ï¼Œå¯åŠ  locale å­—å…¸ï¼Œä¸å½±å“ç»“æž„ä¸Žæ•°æ®ã€‚
+- 真实 pipeline 输出更多 segment/evidence 后，直接重跑 `web/data/cases.json` 生成脚本，时间轴/证据/逐项 item 自动按数据渲染。
+- GT 录入后 `gt_comparisons` 填充，GT 列与 Δ 自动生效；如需“AI vs 医生 vs 仲裁”多列，可在同一列模型上扩展 `gt_comparisons` 分组。
+- 视频接入后：中栏 `<video>` + 用 segment `start_sec/end_sec` 和 evidence `time_sec` 驱动 seek，现有游标逻辑可直接复用。
+- 证据 `overlay_path` 有值时：在中栏关键帧上叠加（当前已预留 overlay 读数行，为空时显示 `not produced`）。
+- 中文 UI：文案集中在 HTML 与 `app.js` 的标签常量中，可加 locale 字典，不影响结构与数据。

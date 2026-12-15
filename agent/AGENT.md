@@ -1,4 +1,4 @@
-﻿# Facial-Palsy Grading Agent -- Handbook
+# Facial-Palsy Grading Agent -- Handbook
 
 **Status:** P1 agent knowledge base. This file is the entry point for any agent
 or engineer operating the pipeline. Everything here is English; canonical

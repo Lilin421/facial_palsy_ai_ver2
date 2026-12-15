@@ -1,4 +1,4 @@
-﻿# ModelScope GPU Quickstart: serve Qwen4 and connect the agent
+# ModelScope GPU Quickstart: serve Qwen4 and connect the agent
 
 **Use when**: the FP8 weights are already in the ModelScope cache and the GPU
 instance is running. This is the shortest path to a real `--vlm openai_compat`

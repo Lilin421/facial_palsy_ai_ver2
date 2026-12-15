@@ -1,4 +1,4 @@
-﻿# Agent Run Report: Mock Video
+# Agent Run Report: Mock Video
 
 **Date**: 2026-12-14  
 **Input**: `data/video/mock_video.mp4` (49.3 s, 1280x720, 29 fps, AAC)  

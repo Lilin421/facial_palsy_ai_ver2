@@ -1,4 +1,4 @@
-﻿{
+{
   "schema": "fp.web.cases.v1",
   "generated_at": "2026-12-08T02:16:42.200141+00:00",
   "sources": [
@@ -15,7 +15,7 @@
       "case": {
         "meta": {
           "video_id": "demo_synthetic",
-          "path": "<HOME>\\Desktop\\å®žä¹ \\facial_palsy\\data\\demo_synthetic.avi",
+          "path": "<HOME>\\Desktop\\实习\\facial_palsy\\data\\demo_synthetic.avi",
           "duration_sec": 8.0,
           "fps": 10.0,
           "width": 320,
@@ -320,7 +320,7 @@
       "case": {
         "meta": {
           "video_id": "demo_synthetic",
-          "path": "<HOME>\\Desktop\\å®žä¹ \\facial_palsy\\data\\demo_synthetic.avi",
+          "path": "<HOME>\\Desktop\\实习\\facial_palsy\\data\\demo_synthetic.avi",
           "duration_sec": 8.0,
           "fps": 10.0,
           "width": 320,

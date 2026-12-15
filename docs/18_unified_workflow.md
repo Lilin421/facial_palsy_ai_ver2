@@ -1,4 +1,4 @@
-﻿# Unified workflow: full video â†’ clips â†’ review â†’ analysis â†’ critic â†’ report
+# Unified workflow: full video â†’ clips â†’ review â†’ analysis â†’ critic â†’ report
 
 **Date**: 2026-12-15  
 **Canonical entrypoint**: `python scripts/run_workflow.py`  

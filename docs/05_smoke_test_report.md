@@ -1,38 +1,38 @@
-﻿# Smoke Test æŠ¥å‘Š v0.1
+# Smoke Test 报告 v0.1
 
-**æ—¥æœŸ**ï¼š2026-12-07  
-**èŒƒå›´**ï¼šP0ï¼Œ2 æ¡è§†é¢‘è·‘é€šå‰çš„å·¥ç¨‹éªŒè¯  
-**ç»“è®º**ï¼šæ ¸å¿ƒé“¾è·¯å·²è·‘é€š **mock æ¨¡å¼**ï¼›T4ï¼ˆMediaPipe å‡ ä½•æµ‹é‡ï¼‰æŒ‰ç”¨æˆ·è¦æ±‚è·³è¿‡ï¼›å°šæœªæŽ¥çœŸå®žè§†é¢‘ã€å°šæœªæŽ¥çœŸå®ž vLLM ç«¯ç‚¹ã€‚
+**日期**：2026-12-07  
+**范围**：P0，2 条视频跑通前的工程验证  
+**结论**：核心链路已跑通 **mock 模式**；T4（MediaPipe 几何测量）按用户要求跳过；尚未接真实视频、尚未接真实 vLLM 端点。
 
 ---
 
-## 1. å·²å®Œæˆæ¨¡å—
+## 1. 已完成模块
 
-| ä»»åŠ¡ | å†…å®¹ | çŠ¶æ€ |
+| 任务 | 内容 | 状态 |
 |---|---|---|
-| T1 | ä»“åº“éª¨æž¶ + 13 ç±»æ ‡ç­¾ + å…±äº« dataclass + JSON | å®Œæˆ |
-| T2 | è§†é¢‘ probe / æŠ½å¸§ / QC / å¯é€‰éŸ³é¢‘ | å®Œæˆ |
-| T3 | rest + 12 è¡¨æƒ…æ—¶é—´å®šä½ï¼ˆå¯å‘å¼ï¼Œæ”¯æŒå¤šæ¬¡ attemptï¼‰ | å®Œæˆ |
-| T4 | MediaPipe å…³é”®ç‚¹/å‡ ä½•æµ‹é‡/è¯æ® | **è·³è¿‡**ï¼ˆä»£ç ç•™åœ¨ `src/fp/measure/`ï¼Œpipeline ä¸ä¾èµ–ï¼‰ |
-| T5 | VLM å®¢æˆ·ç«¯ï¼ˆmock + OpenAI-compatible vLLMï¼‰+ prompt + JSON schema | å®Œæˆ |
-| T6 | HB / Sunnybrook / Sydney è§„åˆ™ + æ ¡éªŒ + é€é¡¹ GT å¯¹æ¯” | å®Œæˆ |
-| T7 | ç¼–æŽ’ + CLI + æœ€å°å…³é”®å¸§è¯æ® | å®Œæˆ |
+| T1 | 仓库骨架 + 13 类标签 + 共享 dataclass + JSON | 完成 |
+| T2 | 视频 probe / 抽帧 / QC / 可选音频 | 完成 |
+| T3 | rest + 12 表情时间定位（启发式，支持多次 attempt） | 完成 |
+| T4 | MediaPipe 关键点/几何测量/证据 | **跳过**（代码留在 `src/fp/measure/`，pipeline 不依赖） |
+| T5 | VLM 客户端（mock + OpenAI-compatible vLLM）+ prompt + JSON schema | 完成 |
+| T6 | HB / Sunnybrook / Sydney 规则 + 校验 + 逐项 GT 对比 | 完成 |
+| T7 | 编排 + CLI + 最小关键帧证据 | 完成 |
 
-## 2. è·‘é€šé“¾è·¯
+## 2. 跑通链路
 
 ```text
-è§†é¢‘
- â†’ probe_video / run_qc
- â†’ sample_frames
- â†’ segment_videoï¼ˆ13 ç±»ï¼Œå¤šæ¬¡ attemptï¼‰
- â†’ build_evidenceï¼ˆæ¯ä¸ª segment ä¸€ä¸ªå…³é”®å¸§ï¼‰
- â†’ MockVLMClient æˆ– OpenAICompatVLMClientï¼ˆHB/Sunnybrook/Sydney é€é¡¹ JSONï¼‰
- â†’ build_hb_score / build_sunnybrook_score / build_sydney_score
- â†’ validate_scores + compare_gt
- â†’ outputs/<video_id>/case.json
+视频
+ → probe_video / run_qc
+ → sample_frames
+ → segment_video（13 类，多次 attempt）
+ → build_evidence（每个 segment 一个关键帧）
+ → MockVLMClient 或 OpenAICompatVLMClient（HB/Sunnybrook/Sydney 逐项 JSON）
+ → build_hb_score / build_sunnybrook_score / build_sydney_score
+ → validate_scores + compare_gt
+ → outputs/<video_id>/case.json
 ```
 
-## 3. æµ‹è¯•ç»“æžœ
+## 3. 测试结果
 
 ```text
 python -m unittest discover -s tests -q
@@ -40,43 +40,43 @@ Ran 260 tests in 14.859s
 OK
 ```
 
-å…¶ä¸­ï¼š
+其中：
 
-- `test_pipeline.py`ï¼š3 ä¸ªç”¨ä¾‹ï¼Œ8 ç§’åˆæˆè§†é¢‘ï¼Œmock æ¨¡å¼ç«¯åˆ°ç«¯ï¼Œ`case.json` ç”ŸæˆæˆåŠŸã€‚
-- `test_core.py`ï¼š19 ä¸ªç”¨ä¾‹ã€‚
-- `test_ingest.py`ï¼š24 ä¸ªç”¨ä¾‹ã€‚
-- `test_segment.py`ï¼š33 ä¸ªç”¨ä¾‹ã€‚
-- `test_vlm.py`ï¼š73 ä¸ªç”¨ä¾‹ã€‚
-- `test_scales.py`ï¼š50 ä¸ªç”¨ä¾‹ã€‚
-- `test_measure.py`ï¼š58 ä¸ªç”¨ä¾‹ï¼ˆT4 ä»£ç å­˜åœ¨ï¼Œæµ‹è¯•é€šè¿‡ï¼›æœ¬è½®ä¸çº³å…¥ pipelineï¼‰ã€‚
+- `test_pipeline.py`：3 个用例，8 秒合成视频，mock 模式端到端，`case.json` 生成成功。
+- `test_core.py`：19 个用例。
+- `test_ingest.py`：24 个用例。
+- `test_segment.py`：33 个用例。
+- `test_vlm.py`：73 个用例。
+- `test_scales.py`：50 个用例。
+- `test_measure.py`：58 个用例（T4 代码存在，测试通过；本轮不纳入 pipeline）。
 
-## 4. è¾“å‡ºæ ·ä¾‹
+## 4. 输出样例
 
 ```text
 outputs/<video_id>/
-  case.json            # CaseResultï¼šmeta/qc/segments/evidence/scores/gt_comparisons
-  run_meta.json        # åˆ†æ®µæ•°ã€è¯æ®æ•°ã€validation issuesã€æ¨¡åž‹/prompt ç‰ˆæœ¬
-  vlm_payloads.json    # ä¸‰é‡è¡¨åŽŸå§‹ VLM JSONï¼ˆä¾¿äºŽå®¡è®¡ï¼‰
+  case.json            # CaseResult：meta/qc/segments/evidence/scores/gt_comparisons
+  run_meta.json        # 分段数、证据数、validation issues、模型/prompt 版本
+  vlm_payloads.json    # 三量表原始 VLM JSON（便于审计）
   evidence/<segment_id>/<segment_id>__peak.jpg
 ```
 
-## 5. å½“å‰é™åˆ¶
+## 5. 当前限制
 
-1. **æ²¡æœ‰è·‘çœŸå®žè§†é¢‘**ï¼šç”¨æˆ·åªè¯´äº†â€œæš‚æ—¶åªæœ‰ä¸¤ä¸ªè§†é¢‘â€ï¼Œå°šæœªæä¾›è·¯å¾„/å…ƒæ•°æ®/GTã€‚
-2. **VLM æ˜¯ mock**ï¼šçœŸå®ž Qwen4-35B-A3B çš„ JSON éµå¾ªçŽ‡ã€è¯„åˆ†è´¨é‡ã€è€—æ—¶éƒ½æœªéªŒè¯ã€‚
-3. **T4 è·³è¿‡**ï¼šå½“å‰è¯æ®åªæœ‰å…³é”®å¸§ï¼Œæ²¡æœ‰å…³é”®ç‚¹å åŠ å’Œå‡ ä½•æµ‹é‡ï¼›`measure/` ä»£ç ä¿ç•™ä½†æœªæŽ¥å…¥ã€‚
-4. **T3 æ˜¯å¯å‘å¼**ï¼šæ²¡æœ‰éŸ³é¢‘ ASRï¼›çœŸå®žè§†é¢‘çš„åŠ¨ä½œåˆ‡åˆ†ç²¾åº¦æœªéªŒè¯ã€‚
-5. **æ²¡æœ‰ç»Ÿè®¡**ï¼š2 æ¡è§†é¢‘ + å•è¯„åˆ†è€…ï¼Œä¸è®¡ç®— kappa/ICC/MAEï¼Œä¸å®£ç§°éªŒè¯é€šè¿‡ã€‚
-6. **çŽ¯å¢ƒå‘**ï¼šä¸­æ–‡è·¯å¾„ä¸‹ `mediapipe` çš„åŽŸç”Ÿåº“å¯èƒ½ abortï¼›T4 è‹¥å¯ç”¨ï¼Œéœ€è¦ ASCII cwd æˆ–ä¿® import è·¯å¾„ã€‚
+1. **没有跑真实视频**：用户只说了“暂时只有两个视频”，尚未提供路径/元数据/GT。
+2. **VLM 是 mock**：真实 Qwen4-35B-A3B 的 JSON 遵循率、评分质量、耗时都未验证。
+3. **T4 跳过**：当前证据只有关键帧，没有关键点叠加和几何测量；`measure/` 代码保留但未接入。
+4. **T3 是启发式**：没有音频 ASR；真实视频的动作切分精度未验证。
+5. **没有统计**：2 条视频 + 单评分者，不计算 kappa/ICC/MAE，不宣称验证通过。
+6. **环境坑**：中文路径下 `mediapipe` 的原生库可能 abort；T4 若启用，需要 ASCII cwd 或修 import 路径。
 
-## 6. ä¸‹ä¸€æ­¥ï¼ˆéœ€è¦ç”¨æˆ·è¾“å…¥ï¼‰
+## 6. 下一步（需要用户输入）
 
-1. ç»™ **2 æ¡è§†é¢‘è·¯å¾„** + æœ€å°å…ƒæ•°æ®ï¼ˆæ‚£ä¾§ã€ä¸¥é‡åº¦ã€ç—…å› ï¼›æ˜¯å¦å«æ­£å¸¸ï¼‰ã€‚
-2. ç»™ **é€é¡¹ GT**ï¼ˆä¸‰ä¸ªé‡è¡¨ item + ç†ç”±ï¼‰ï¼›æ²¡æœ‰çš„é¡¹æ ‡ missingã€‚
-3. é€‰ **ç¬¬ä¸€ä¸ªä¼˜åŒ–åŠ¨ä½œ**ï¼ˆsmile / eye closure / å…¶ä»–ï¼‰ã€‚
-4. ç»™ **è‡ªæ‰˜ç®¡ vLLM ç«¯ç‚¹**ï¼ˆbase_url + modelï¼‰ï¼Œæˆ–å…ˆç»§ç»­ mockã€‚
+1. 给 **2 条视频路径** + 最小元数据（患侧、严重度、病因；是否含正常）。
+2. 给 **逐项 GT**（三个量表 item + 理由）；没有的项标 missing。
+3. 选 **第一个优化动作**（smile / eye closure / 其他）。
+4. 给 **自托管 vLLM 端点**（base_url + model），或先继续 mock。
 
-æ‹¿åˆ° 1â€“2 åŽï¼Œç›´æŽ¥è·‘ï¼š
+拿到 1–2 后，直接跑：
 
 ```powershell
 $env:PYTHONPATH="src"
@@ -84,8 +84,8 @@ python -m fp.cli run --video <video1> --out outputs/real --vlm mock
 python -m fp.cli run --video <video2> --out outputs/real --vlm mock
 ```
 
-ç„¶åŽåšï¼š
-- é€é¡¹ GT vs AI å¯¹æ¯”ï¼›
-- åˆ†æ®µ/è¯æ®äººå·¥æ£€æŸ¥ï¼›
-- å¤±è´¥æ¨¡å¼è®°å½•ï¼›
-- å†å†³å®šä¸‹ä¸€æ­¥æ˜¯ä¿® T3ã€æŽ¥ T4ï¼Œè¿˜æ˜¯æŽ¥çœŸå®ž VLMã€‚
+然后做：
+- 逐项 GT vs AI 对比；
+- 分段/证据人工检查；
+- 失败模式记录；
+- 再决定下一步是修 T3、接 T4，还是接真实 VLM。

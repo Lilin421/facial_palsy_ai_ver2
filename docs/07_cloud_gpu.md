@@ -1,182 +1,182 @@
-﻿# äº‘ GPU éƒ¨ç½²æ‰‹å†Œï¼šè‡ªæ‰˜ç®¡ Qwen4-35B-A3Bï¼ˆprovider-agnosticï¼‰
+# 云 GPU 部署手册：自托管 Qwen4-35B-A3B（provider-agnostic）
 
-**æ–‡æ¡£çŠ¶æ€**ï¼šP0 éƒ¨ç½²å‡†å¤‡ç¨¿ã€‚**æœ¬æ–‡ä¸ç»‘å®šä»»ä½•äº‘åŽ‚å•†ï¼Œä¸åŒ…å«è´¦å·/å¯†é’¥/çœŸå®žä»·æ ¼**ã€‚
-å½“å‰çŽ¯å¢ƒ**æ²¡æœ‰äº‘è´¦å·ã€æ²¡æœ‰ GPU**ï¼Œå› æ­¤æœ¬æ–‡æ‰€æœ‰æ­¥éª¤éƒ½**æœªåœ¨çœŸå®žæœºå™¨ä¸Šæ‰§è¡Œè¿‡**ï¼›
-å®ƒæ˜¯ä¸€ä»½ã€Œæ‹¿åˆ° GPU åŽç…§ç€è·‘ã€çš„æ“ä½œæ‰‹å†Œ + å¯ç›´æŽ¥ä½¿ç”¨çš„éƒ¨ç½²åŒ…
-ï¼ˆ[`deploy/vllm/`](../deploy/vllm/)ï¼‰ã€‚
+**文档状态**：P0 部署准备稿。**本文不绑定任何云厂商，不包含账号/密钥/真实价格**。
+当前环境**没有云账号、没有 GPU**，因此本文所有步骤都**未在真实机器上执行过**；
+它是一份「拿到 GPU 后照着跑」的操作手册 + 可直接使用的部署包
+（[`deploy/vllm/`](../deploy/vllm/)）。
 
-å…³è”æ–‡æ¡£ï¼š
+关联文档：
 
-- éœ€æ±‚ä¸Žé‡è¡¨ï¼š [`03_requirements_v0.3.md`](03_requirements_v0.3.md)
-- ä»»åŠ¡æ‹†è§£ï¼š [`04_task_breakdown.md`](04_task_breakdown.md)
-- æ¨¡åž‹ä¸‹è½½ä¸Žæ¸…å•ï¼š [`06_model_download.md`](06_model_download.md)ï¼ˆT8ï¼‰
-- éƒ¨ç½²åŒ…è¯´æ˜Žï¼š [`deploy/vllm/README.md`](../deploy/vllm/README.md)
+- 需求与量表： [`03_requirements_v0.3.md`](03_requirements_v0.3.md)
+- 任务拆解： [`04_task_breakdown.md`](04_task_breakdown.md)
+- 模型下载与清单： [`06_model_download.md`](06_model_download.md)（T8）
+- 部署包说明： [`deploy/vllm/README.md`](../deploy/vllm/README.md)
 
 ---
 
-## 0. ç»“è®ºä¸ŽèŒƒå›´
+## 0. 结论与范围
 
-| é¡¹ | ç»“è®º |
+| 项 | 结论 |
 |---|---|
-| ç›®æ ‡ | ç”¨ vLLM èµ·ä¸€ä¸ª OpenAI-compatible ç«¯ç‚¹ï¼Œserved model å `Qwen/Qwen4-35B-A3B`ï¼Œä¾› `python -m fp.cli run --vlm openai_compat` è°ƒç”¨ |
-| æŽ¨èæœºå™¨ | **H100 80GBï¼ˆFP8ï¼‰** å•å¡ï¼›H200 141GB æœ€å®½æ¾ã€‚**A100/Ada ä¸åœ¨ Qwen4 vLLM day-0 æ”¯æŒèŒƒå›´**ï¼›L40S 48GB æ˜¾å­˜ä¹Ÿä¸å¤Ÿ |
-| æŽ¨èè·¯å¾„ | Docker Composeï¼ˆ`deploy/vllm/docker-compose.yml`ï¼‰ï¼›è£¸æœºç”¨ `serve_qwen4.sh`ï¼›å¸¸é©»ç”¨ `systemd/fp-vllm.service` |
-| ç«¯å£ | åªå¼€ **8000**ï¼ˆä¸”æœ€å¥½åªå¬ `127.0.0.1`ï¼‰+ SSHï¼›**ä¸è¦æŠŠ 8000 è£¸æš´éœ²å…¬ç½‘** |
-| æˆæœ¬ | æœ¬æ–‡**ä¸ç»™å…·ä½“ä»·æ ¼**ï¼Œåªç»™è¯¢ä»·æ¨¡æ¿ä¸Žè®¡ç®—å…¬å¼ï¼›å¿…é¡»æŒ‰äº‘åŽ‚å•†å®žæ—¶æŒ‰éœ€ä»·å¡«å†™ |
-| æ˜Žç¡®ä¸åš | ä¸ç”³è¯·äº‘èµ„æºã€ä¸å®žé™…è¿žæŽ¥äº‘ã€ä¸ä¸‹è½½æƒé‡ã€ä¸å†™å¯†é’¥ã€ä¸å®£ç§°å·²å®žæµ‹ |
+| 目标 | 用 vLLM 起一个 OpenAI-compatible 端点，served model 名 `Qwen/Qwen4-35B-A3B`，供 `python -m fp.cli run --vlm openai_compat` 调用 |
+| 推荐机器 | **H100 80GB（FP8）** 单卡；H200 141GB 最宽松。**A100/Ada 不在 Qwen4 vLLM day-0 支持范围**；L40S 48GB 显存也不够 |
+| 推荐路径 | Docker Compose（`deploy/vllm/docker-compose.yml`）；裸机用 `serve_qwen4.sh`；常驻用 `systemd/fp-vllm.service` |
+| 端口 | 只开 **8000**（且最好只听 `127.0.0.1`）+ SSH；**不要把 8000 裸暴露公网** |
+| 成本 | 本文**不给具体价格**，只给询价模板与计算公式；必须按云厂商实时按需价填写 |
+| 明确不做 | 不申请云资源、不实际连接云、不下载权重、不写密钥、不宣称已实测 |
 
-> éªŒæ”¶å£å¾„ï¼šæœ¬æ–‡ + éƒ¨ç½²åŒ…è®©å¦ä¸€ä¸ªæœ‰ GPU çš„äººå¯ä»¥**æŒ‰æ­¥éª¤ç‹¬ç«‹è·‘é€š**ï¼›
-> å½“å‰çŽ¯å¢ƒåªèƒ½éªŒè¯ã€Œé…ç½®ç»“æž„ / è„šæœ¬é™æ€æ£€æŸ¥ / healthcheck è¡Œä¸ºï¼ˆstubï¼‰ã€ï¼Œä¸èƒ½éªŒè¯çœŸå®žæŽ¨ç†ã€‚
+> 验收口径：本文 + 部署包让另一个有 GPU 的人可以**按步骤独立跑通**；
+> 当前环境只能验证「配置结构 / 脚本静态检查 / healthcheck 行为（stub）」，不能验证真实推理。
 
 ---
 
-## 1. éƒ¨ç½²åŒ…ä¸€è§ˆ
+## 1. 部署包一览
 
-| æ–‡ä»¶ | ä½œç”¨ | å…³é”®ç‚¹ |
+| 文件 | 作用 | 关键点 |
 |---|---|---|
-| `deploy/vllm/docker-compose.yml` | Docker å¯åŠ¨ï¼ˆæŽ¨èï¼‰ | **`vllm/vllm-openai:qwen4`**ï¼ˆQwen4 day-0 é•œåƒï¼Œä¸è¦ç”¨ latestï¼‰ã€æ¨¡åž‹åªè¯»æŒ‚è½½ã€GPU é¢„ç•™ã€`--ipc=host`ã€å¥åº·æ£€æŸ¥ |
-| `deploy/vllm/serve_qwen4.sh` | è£¸æœºå¯åŠ¨ | `set -euo pipefail`ï¼›æ£€æŸ¥ `nvidia-smi`/æ¨¡åž‹ç›®å½•/ç«¯å£/vLLMï¼›æ”¯æŒ FP8ï¼›æ—¥å¿— `logs/vllm.log`ï¼›æ‰“å° base_url |
-| `deploy/vllm/healthcheck.py` | å¥åº·æ£€æŸ¥ | `/v1/models` + ä¸€æ¬¡ chat completionï¼›é€€å‡ºç åŒºåˆ†è¿žæŽ¥/æ¨¡åž‹/æŽ¨ç†å¤±è´¥ |
-| `deploy/vllm/systemd/fp-vllm.service` | ç”Ÿäº§å¸¸é©» | `EnvironmentFile` æ³¨å…¥é…ç½®ï¼›ä¸å†™æ­»å¯†é’¥ |
-| `deploy/vllm/.env.example` | é…ç½®æ¨¡æ¿ | `MODEL_DIR / PORT / VLLM_API_KEY / HF_TOKEN` å ä½ |
-| `deploy/vllm/nginx.conf.example` | åå‘ä»£ç† | TLS + IP ç™½åå• + é™æµï¼›é¿å…è£¸æš´éœ² 8000 |
-| `deploy/vllm/README.md` | æœ€çŸ­è·¯å¾„ | å¤åˆ¶å³ç”¨ |
+| `deploy/vllm/docker-compose.yml` | Docker 启动（推荐） | **`vllm/vllm-openai:qwen4`**（Qwen4 day-0 镜像，不要用 latest）、模型只读挂载、GPU 预留、`--ipc=host`、健康检查 |
+| `deploy/vllm/serve_qwen4.sh` | 裸机启动 | `set -euo pipefail`；检查 `nvidia-smi`/模型目录/端口/vLLM；支持 FP8；日志 `logs/vllm.log`；打印 base_url |
+| `deploy/vllm/healthcheck.py` | 健康检查 | `/v1/models` + 一次 chat completion；退出码区分连接/模型/推理失败 |
+| `deploy/vllm/systemd/fp-vllm.service` | 生产常驻 | `EnvironmentFile` 注入配置；不写死密钥 |
+| `deploy/vllm/.env.example` | 配置模板 | `MODEL_DIR / PORT / VLLM_API_KEY / HF_TOKEN` 占位 |
+| `deploy/vllm/nginx.conf.example` | 反向代理 | TLS + IP 白名单 + 限流；避免裸暴露 8000 |
+| `deploy/vllm/README.md` | 最短路径 | 复制即用 |
 
-ç»Ÿä¸€çº¦å®šï¼ˆä¸Ž `src/fp/core/config.py` é»˜è®¤å€¼ä¸€è‡´ï¼‰ï¼š
+统一约定（与 `src/fp/core/config.py` 默认值一致）：
 
-- æƒé‡ç›®å½•ï¼š`models/Qwen4-35B-A3B-FP8`ï¼ˆå®¹å™¨å†… `/models/Qwen4-35B-A3B`ï¼‰
-- served modelï¼š`Qwen/Qwen4-35B-A3B`
-- OpenAI base URLï¼š`http://<host>:8000/v1`
-- æœ€å¤§ä¸Šä¸‹æ–‡ï¼š`--max-model-len 32768`ï¼ˆQwen4 æ”¯æŒæ›´é•¿ä¸Šä¸‹æ–‡ï¼Œä½†**æ›´é•¿ = æ›´å¤š KV æ˜¾å­˜**ï¼ŒæŒ‰æœºå™¨é™/å‡ï¼‰
-- é•œåƒï¼š`vllm/vllm-openai:qwen4`ï¼›å¿…é¡» `VLLM_USE_RUST_FRONTEND=1`
-- Host RAMï¼šè‡³å°‘ **64GB**ï¼ˆN-gram table çº¦ 20.5GB æ”¾ host memoryï¼›48GB æ˜¯ç¡¬ä¸‹é™ï¼‰
+- 权重目录：`models/Qwen4-35B-A3B-FP8`（容器内 `/models/Qwen4-35B-A3B`）
+- served model：`Qwen/Qwen4-35B-A3B`
+- OpenAI base URL：`http://<host>:8000/v1`
+- 最大上下文：`--max-model-len 32768`（Qwen4 支持更长上下文，但**更长 = 更多 KV 显存**，按机器降/升）
+- 镜像：`vllm/vllm-openai:qwen4`；必须 `VLLM_USE_RUST_FRONTEND=1`
+- Host RAM：至少 **64GB**（N-gram table 约 20.5GB 放 host memory；48GB 是硬下限）
 
 ---
 
-## 2. GPU é€‰åž‹çŸ©é˜µ
+## 2. GPU 选型矩阵
 
-> **é‡è¦**ï¼šQwen4-35B-A3B çš„ vLLM day-0 æ”¯æŒæ˜¯ **Hopperï¼ˆH100/H200ï¼‰å’Œ Blackwellï¼ˆB200/GB200ï¼‰**ï¼›**A100ï¼ˆAmpere, 8.0ï¼‰ä¸åœ¨æ”¯æŒèŒƒå›´**ï¼Œä¸è¦æŒ‰ A100 æ–¹æ¡ˆå‡†å¤‡ã€‚
+> **重要**：Qwen4-35B-A3B 的 vLLM day-0 支持是 **Hopper（H100/H200）和 Blackwell（B200/GB200）**；**A100（Ampere, 8.0）不在支持范围**，不要按 A100 方案准备。
 >
-> æƒé‡ï¼šFP8 checkpoint çº¦ **39.7GB æ¨¡åž‹ + 20.5GB N-gram table**ï¼›N-gram table æ”¾ **host memory**ï¼Œæ‰€ä»¥å®žä¾‹ RAM æ¯”çº¯ GPU æ˜¾å­˜æ›´å…³é”®ã€‚BF16 çº¦ 72.7GB + 41GB tableï¼Œå•å¡ H100 ä¸å¤Ÿã€‚
+> 权重：FP8 checkpoint 约 **39.7GB 模型 + 20.5GB N-gram table**；N-gram table 放 **host memory**，所以实例 RAM 比纯 GPU 显存更关键。BF16 约 72.7GB + 41GB table，单卡 H100 不够。
 
-| GPU | æ˜¾å­˜ | æŽ¨èç²¾åº¦ | 32K å•å¡ | host RAM | è¯„ä»· |
+| GPU | 显存 | 推荐精度 | 32K 单卡 | host RAM | 评价 |
 |---|---|---|---|---|---|
-| **H100 80GB** | 80GB | **FP8** | âœ… èˆ’é€‚ | **â‰¥64GB** | **é¦–é€‰**ï¼›å®˜æ–¹ recipe çš„é»˜è®¤ç›®æ ‡ |
-| **H200 141GB** | 141GB | FP8 / BF16 | âœ… å¾ˆå®½è£• | â‰¥96GB | æ›´å®½æ¾ï¼Œå•ä»·æ›´é«˜ |
-| **B200 / GB200** | 180GB+ | FP8 / NVFP4 | âœ… æœ€å¿« | â‰¥96GB | æ€§èƒ½æœ€å¥½ï¼Œæœ€è´µ |
-| A100 80GB | 80GB | â€” | âŒ | â€” | **vLLM ä¸æ”¯æŒ Qwen4**ï¼›ä¸è¦é€‰ |
-| L40S 48GB | 48GB | â€” | âŒ | â€” | æƒé‡ 39.7GB + KVï¼Œ48GB ä¸å¤Ÿ |
-| 4090 24GB | 24GB | â€” | âŒ | â€” | ä¸å¯è¡Œ |
-| å¤šå¡ H100 | â€” | FP8 | âœ… | â‰¥96GB | åªæœ‰éœ€è¦æ›´é«˜åžå/æ›´é•¿ä¸Šä¸‹æ–‡æ‰ä¸Š TP |
+| **H100 80GB** | 80GB | **FP8** | ✅ 舒适 | **≥64GB** | **首选**；官方 recipe 的默认目标 |
+| **H200 141GB** | 141GB | FP8 / BF16 | ✅ 很宽裕 | ≥96GB | 更宽松，单价更高 |
+| **B200 / GB200** | 180GB+ | FP8 / NVFP4 | ✅ 最快 | ≥96GB | 性能最好，最贵 |
+| A100 80GB | 80GB | — | ❌ | — | **vLLM 不支持 Qwen4**；不要选 |
+| L40S 48GB | 48GB | — | ❌ | — | 权重 39.7GB + KV，48GB 不够 |
+| 4090 24GB | 24GB | — | ❌ | — | 不可行 |
+| 多卡 H100 | — | FP8 | ✅ | ≥96GB | 只有需要更高吞吐/更长上下文才上 TP |
 
-**é€‰æ‹©å»ºè®®**
+**选择建议**
 
-1. åªåš 2 æ¡è§†é¢‘ smoke testï¼š**1Ã— H100 80GB + FP8**ï¼ŒæŒ‰å°æ—¶ç§Ÿï¼Œè·‘å®Œå°±å…³ã€‚
-2. è¦é•¿æ—¶é—´/å¤šç”¨æˆ·ï¼šH200 æˆ– 2Ã—H100ï¼Œä½†å…ˆç¡®è®¤ host RAM å’Œé¢„ç®—ã€‚
-3. ä¸è¦ä¸ºäº†ä¾¿å®œé€‰ A100ï¼šæž¶æž„ä¸åœ¨ day-0 æ”¯æŒåˆ—è¡¨ï¼Œçœä¸‹çš„é’±ä¼šå˜æˆè°ƒè¯•æ—¶é—´ã€‚
-4. ä¸è¦ç”¨ `vllm/vllm-openai:latest`ï¼šå¿…é¡» `:qwen4` é•œåƒï¼ˆæˆ–å®˜æ–¹ recipe æŒ‡å®šçš„ nightlyï¼‰ã€‚
+1. 只做 2 条视频 smoke test：**1× H100 80GB + FP8**，按小时租，跑完就关。
+2. 要长时间/多用户：H200 或 2×H100，但先确认 host RAM 和预算。
+3. 不要为了便宜选 A100：架构不在 day-0 支持列表，省下的钱会变成调试时间。
+4. 不要用 `vllm/vllm-openai:latest`：必须 `:qwen4` 镜像（或官方 recipe 指定的 nightly）。
 
-## 3. æˆæœ¬ä¼°ç®—ï¼ˆè¯¢ä»·æ¨¡æ¿ï¼Œä¸ç¼–ä»·æ ¼ï¼‰
+## 3. 成本估算（询价模板，不编价格）
 
-**æœ¬æ–‡ä¸å†™ä»»ä½•å…·ä½“ä»·æ ¼ã€‚** äº‘ GPU æŒ‰éœ€ä»·éšæ—¶é—´/åœ°åŒº/åˆçº¦/ä¿ƒé”€å˜åŒ–å¾ˆå¤§ï¼Œ
-å†™æ­»ä»·æ ¼ä¼šè¯¯å¯¼é¢„ç®—ã€‚è¯·æŒ‰ä¸‹è¡¨çŽ°åœºè¯¢ä»·åŽå¡«å†™ã€‚
+**本文不写任何具体价格。** 云 GPU 按需价随时间/地区/合约/促销变化很大，
+写死价格会误导预算。请按下表现场询价后填写。
 
-### 3.1 è¯¢ä»·å£å¾„
+### 3.1 询价口径
 
-å¯¹å€™é€‰äº‘åŽ‚å•†/å®žä¾‹ï¼Œè®°å½•ï¼š
+对候选云厂商/实例，记录：
 
-| éœ€è¦é—®æ¸…çš„é—®é¢˜ | ä¸ºä»€ä¹ˆ |
+| 需要问清的问题 | 为什么 |
 |---|---|
-| GPU åž‹å·ã€æ˜¾å­˜ã€å•å¡è¿˜æ˜¯å¤šå¡ã€æ˜¯å¦ NVLink | å†³å®šèƒ½å¦è·‘ã€TP æ•ˆçŽ‡ |
-| **æŒ‰éœ€æ¯å°æ—¶ä»·**ï¼ˆå«ç¨Žï¼Ÿå«æœ¬åœ°ç›˜ï¼Ÿï¼‰ | ç®—æˆæœ¬çš„ä¸»å˜é‡ |
-| æŠ¢å å¼/Spot æ¯å°æ—¶ä»· + è¢«å›žæ”¶ç­–ç•¥ | ä¾¿å®œä½†ä¼šè¢«ä¸­æ–­ï¼Œåªé€‚åˆå¯é‡è¯•ä»»åŠ¡ |
-| è®¡è´¹ç²’åº¦ï¼ˆæŒ‰ç§’/åˆ†é’Ÿ/å°æ—¶ï¼‰ã€å…³æœºæ˜¯å¦ä»æ”¶ GPU è´¹ | å†³å®šã€Œè·‘å®Œå°±å…³ã€èƒ½çœå¤šå°‘ |
-| ç³»ç»Ÿç›˜/æ•°æ®ç›˜æ¯æœˆä»·ï¼ˆGB/æœˆï¼‰ | æƒé‡ 20â€“70GB + ç¼“å­˜éœ€è¦æŒä¹…ç›˜ |
-| å…¬ç½‘å‡ºå£æµé‡ä»· | ä¼ è§†é¢‘/ç»“æžœï¼›å†…ç½‘/ä¸“çº¿æ˜¯å¦æ›´ä¾¿å®œ |
-| é•œåƒæ˜¯å¦é¢„è£… NVIDIA é©±åŠ¨ + Docker | çœå®‰è£…æ—¶é—´ |
-| æ˜¯å¦éœ€è¦é¢å¤–ä¹° Windows/è®¸å¯è¯ | ä¸€èˆ¬ Linux å³å¯ |
+| GPU 型号、显存、单卡还是多卡、是否 NVLink | 决定能否跑、TP 效率 |
+| **按需每小时价**（含税？含本地盘？） | 算成本的主变量 |
+| 抢占式/Spot 每小时价 + 被回收策略 | 便宜但会被中断，只适合可重试任务 |
+| 计费粒度（按秒/分钟/小时）、关机是否仍收 GPU 费 | 决定「跑完就关」能省多少 |
+| 系统盘/数据盘每月价（GB/月） | 权重 20–70GB + 缓存需要持久盘 |
+| 公网出口流量价 | 传视频/结果；内网/专线是否更便宜 |
+| 镜像是否预装 NVIDIA 驱动 + Docker | 省安装时间 |
+| 是否需要额外买 Windows/许可证 | 一般 Linux 即可 |
 
-### 3.2 æˆæœ¬æ¨¡æ¿ï¼ˆæŠŠã€Œè¯¢ä»·å•ä»·ã€å¡«è¿›åŽ»å³å¯ç®—ï¼‰
+### 3.2 成本模板（把「询价单价」填进去即可算）
 
 ```text
-å•å¡æ¯å°æ—¶ä»·         P_gpu   = ______  å…ƒ/å°æ—¶ï¼ˆè¯¢ä»·åŽå¡«ï¼‰
-ä¸€æ¬¡æ€§å‡†å¤‡å°æ—¶æ•°     T_setup = 0.5 â€“ 2 å°æ—¶ï¼ˆè£…é©±åŠ¨/å·¥å…· + ä¸‹è½½æƒé‡ï¼Œä¸‹è½½æ—¶é—´å–å†³äºŽå¸¦å®½ï¼‰
-æƒé‡ä¸‹è½½æµé‡/å­˜å‚¨     D_model = 20 â€“ 70 GBï¼ˆå–å†³äºŽ BF16/FP8/4-bit å˜ä½“ï¼‰
-å†’çƒŸæµ‹è¯•æœºæ—¶         T_smoke = 1 â€“ 2 å°æ—¶ï¼ˆ2 æ¡è§†é¢‘ + äººå·¥æ£€æŸ¥ï¼‰
-æ—¥å¸¸æ‰¹å¤„ç†æœºæ—¶       T_batch = è§†é¢‘æ¡æ•° Ã— å•æ¡ GPU åˆ†é’Ÿ / 60
-é—²ç½®ç­–ç•¥             ç”¨å®Œå³åœæœºï¼›é•¿æœŸè·‘æ‰åŒ…æœˆ/é¢„ç•™
+单卡每小时价         P_gpu   = ______  元/小时（询价后填）
+一次性准备小时数     T_setup = 0.5 – 2 小时（装驱动/工具 + 下载权重，下载时间取决于带宽）
+权重下载流量/存储     D_model = 20 – 70 GB（取决于 BF16/FP8/4-bit 变体）
+冒烟测试机时         T_smoke = 1 – 2 小时（2 条视频 + 人工检查）
+日常批处理机时       T_batch = 视频条数 × 单条 GPU 分钟 / 60
+闲置策略             用完即停机；长期跑才包月/预留
 ```
 
-| æˆæœ¬é¡¹ | è®¡ç®—å¼ | å ä½ |
+| 成本项 | 计算式 | 占位 |
 |---|---|---|
-| GPU æœºæ—¶ï¼ˆå†’çƒŸï¼‰ | `P_gpu Ã— (T_setup + T_smoke)` | è¯¢ä»·åŽå¡« |
-| GPU æœºæ—¶ï¼ˆæ‰¹é‡/æœˆï¼‰ | `P_gpu Ã— T_batch`ï¼ˆå¯ç”¨ Spot é™æœ¬ï¼Œä½†è¦èƒ½é‡è¯•ï¼‰ | è¯¢ä»·åŽå¡« |
-| æŒä¹…å­˜å‚¨ | `å•ä»·_GBæœˆ Ã— D_model Ã— æœˆæ•°` | è¯¢ä»·åŽå¡« |
-| å…¬ç½‘æµé‡ | `å•ä»·_GB Ã— å‡ºç½‘ GB` | è¯¢ä»·åŽå¡« |
-| åˆè®¡ | ä¸Šå››é¡¹ç›¸åŠ  + é¢„ç•™ 20% buffer | â€” |
+| GPU 机时（冒烟） | `P_gpu × (T_setup + T_smoke)` | 询价后填 |
+| GPU 机时（批量/月） | `P_gpu × T_batch`（可用 Spot 降本，但要能重试） | 询价后填 |
+| 持久存储 | `单价_GB月 × D_model × 月数` | 询价后填 |
+| 公网流量 | `单价_GB × 出网 GB` | 询价后填 |
+| 合计 | 上四项相加 + 预留 20% buffer | — |
 
-> **çœé’±çš„ä¸‰ä¸ªæ æ†**ï¼šâ‘  ç”¨å®Œç«‹åˆ»åœæœº/é”€æ¯ï¼ˆæŒ‰å°æ—¶è®¡è´¹çš„æœºå™¨å…³æœºé€šå¸¸ä¸å†æ”¶ GPU è´¹ï¼Œ
-> ä½†è¦ç¡®è®¤æ•°æ®ç›˜æ˜¯å¦ä»åœ¨è®¡è´¹ï¼‰ï¼›â‘¡ Spot/æŠ¢å å¼è·‘å¯é‡è¯•çš„æ‰¹å¤„ç†ï¼›â‘¢ æƒé‡æ”¾æŒä¹…ç›˜ï¼Œ
-> é¿å…æ¯æ¬¡é‡ä¸‹ã€‚
+> **省钱的三个杠杆**：① 用完立刻停机/销毁（按小时计费的机器关机通常不再收 GPU 费，
+> 但要确认数据盘是否仍在计费）；② Spot/抢占式跑可重试的批处理；③ 权重放持久盘，
+> 避免每次重下。
 
-### 3.3 éƒ¨ç½²å‰å¿…é¡»ç¡®è®¤çš„é¢„ç®—é—®é¢˜
+### 3.3 部署前必须确认的预算问题
 
-- å•æ¡è§†é¢‘ç«¯åˆ°ç«¯é¢„ç®—ä¸Šé™æ˜¯å¤šå°‘ï¼Ÿâ†’ å†³å®šç”¨å“ªæ¡£ GPUã€‚
-- æ˜¯ã€Œä¸€æ¬¡æ€§ç ”å‘éªŒè¯ã€è¿˜æ˜¯ã€Œé•¿æœŸåœ¨çº¿æœåŠ¡ã€ï¼Ÿâ†’ å†³å®šæŒ‰éœ€ vs åŒ…æœˆ/é¢„ç•™ã€‚
-- çœŸå®žä¸´åºŠæ•°æ®æ˜¯å¦å…è®¸ä¸Šäº‘ï¼Ÿâ†’ åˆè§„æœªè¿‡ä¹‹å‰åªè·‘æµ‹è¯•è§†é¢‘ï¼ˆè§éœ€æ±‚ D8ï¼‰ã€‚
+- 单条视频端到端预算上限是多少？→ 决定用哪档 GPU。
+- 是「一次性研发验证」还是「长期在线服务」？→ 决定按需 vs 包月/预留。
+- 真实临床数据是否允许上云？→ 合规未过之前只跑测试视频（见需求 D8）。
 
 ---
 
-## 4. å¼€æœºå™¨ï¼ˆprovider-agnostic æ¸…å•ï¼‰
+## 4. 开机器（provider-agnostic 清单）
 
-> ä»¥ä¸‹åœ¨ä»»æ„äº‘æŽ§åˆ¶å°/è£¸é‡‘å±žéƒ½é€‚ç”¨ï¼›ä¸åŒåŽ‚å•†èœå•åä¸åŒã€‚
+> 以下在任意云控制台/裸金属都适用；不同厂商菜单名不同。
 
-### 4.1 è§„æ ¼
+### 4.1 规格
 
-- **GPU**ï¼šæŒ‰ç¬¬ 2 èŠ‚é€‰ï¼›ç¡®è®¤æ˜¯**ç‹¬å æ•´å¡**ï¼ˆä¸æ˜¯ MIG åˆ‡ç‰‡/å…±äº« GPUï¼‰ã€‚
-- **CPU/å†…å­˜**ï¼šè‡³å°‘ 8 vCPU / 32GB å†…å­˜ï¼ˆæƒé‡åŠ è½½ã€Dockerã€è§†é¢‘å¤„ç†éƒ½éœ€è¦ï¼‰ï¼›æŽ¨è 16 vCPU / 64GBã€‚
-- **ç³»ç»Ÿç›˜**ï¼šâ‰¥ 50GBï¼›**æ•°æ®ç›˜**ï¼šâ‰¥ 100â€“200GBï¼ˆæƒé‡ 20â€“70GB + Docker é•œåƒ + HF ç¼“å­˜ + è¾“å‡ºï¼‰ã€‚
-- **ç³»ç»Ÿ**ï¼šUbuntu 22.04 / 24.04 LTSï¼ˆx86_64ï¼‰ã€‚ä¸è¦é€‰ Windows é•œåƒã€‚
-- **ç½‘ç»œ**ï¼šå‡ºç½‘å¯ç”¨ï¼ˆæ‹‰é•œåƒã€ä¸‹è½½æƒé‡ï¼‰ï¼›å…¥ç½‘åªæ”¾ SSHï¼Œ8000 åŽç»­æŒ‰éœ€æ”¾å¼€æˆ–èµ°éš§é“ã€‚
-- **è®¡è´¹**ï¼šä¼˜å…ˆæŒ‰ç§’/æŒ‰å°æ—¶ã€æ”¯æŒéšæ—¶åœæœºçš„å®žä¾‹ã€‚
+- **GPU**：按第 2 节选；确认是**独占整卡**（不是 MIG 切片/共享 GPU）。
+- **CPU/内存**：至少 8 vCPU / 32GB 内存（权重加载、Docker、视频处理都需要）；推荐 16 vCPU / 64GB。
+- **系统盘**：≥ 50GB；**数据盘**：≥ 100–200GB（权重 20–70GB + Docker 镜像 + HF 缓存 + 输出）。
+- **系统**：Ubuntu 22.04 / 24.04 LTS（x86_64）。不要选 Windows 镜像。
+- **网络**：出网可用（拉镜像、下载权重）；入网只放 SSH，8000 后续按需放开或走隧道。
+- **计费**：优先按秒/按小时、支持随时停机的实例。
 
-### 4.2 å®‰å…¨ç»„ / é˜²ç«å¢™ï¼ˆç¬¬ä¸€é“é˜²çº¿ï¼‰
+### 4.2 安全组 / 防火墙（第一道防线）
 
-| ç«¯å£ | æ¥æº | ç”¨é€” |
+| 端口 | 来源 | 用途 |
 |---|---|---|
-| 22 (SSH) | **åªå…è®¸ä½ çš„å›ºå®š IP** | ç®¡ç† |
-| 8000 | **é»˜è®¤ä¸å¼€æ”¾**ï¼›éœ€è¦æ—¶åªå…è®¸ä¸šåŠ¡æ–¹ IP/å†…ç½‘ | vLLM APIï¼ˆæŽ¨èèµ° SSH éš§é“æˆ–åä»£ï¼Œè§ç¬¬ 8 èŠ‚ï¼‰ |
-| å…¶ä»– | å…¨éƒ¨æ‹’ç» | â€” |
+| 22 (SSH) | **只允许你的固定 IP** | 管理 |
+| 8000 | **默认不开放**；需要时只允许业务方 IP/内网 | vLLM API（推荐走 SSH 隧道或反代，见第 8 节） |
+| 其他 | 全部拒绝 | — |
 
-### 4.3 é¦–æ¬¡ç™»å½•åŽæ£€æŸ¥
+### 4.3 首次登录后检查
 
 ```bash
-# GPU ä¸Žé©±åŠ¨
+# GPU 与驱动
 nvidia-smi
-# æœŸæœ›çœ‹åˆ° GPU åž‹å·ã€æ˜¾å­˜ã€Driver Version â‰¥ 535ï¼ˆæŽ¨è 550+ï¼‰ã€CUDA Version 12.x
+# 期望看到 GPU 型号、显存、Driver Version ≥ 535（推荐 550+）、CUDA Version 12.x
 
-# ç³»ç»Ÿä¸Žç£ç›˜
+# 系统与磁盘
 lsb_release -a
 df -h
 free -h
 
-# æ˜¯å¦å·²æœ‰ Docker / Python
-docker --version || echo "docker æœªå®‰è£…"
+# 是否已有 Docker / Python
+docker --version || echo "docker 未安装"
 python3 --version
 ```
 
-**å¦‚æžœ `nvidia-smi` æŠ¥é”™**ï¼šè§ç¬¬ 9 èŠ‚æ•…éšœæŽ’æŸ¥ï¼›ä¸è¦ç»§ç»­è£… vLLMã€‚
+**如果 `nvidia-smi` 报错**：见第 9 节故障排查；不要继续装 vLLM。
 
 ---
 
-## 5. å®‰è£… Docker + NVIDIA Container Toolkit
+## 5. 安装 Docker + NVIDIA Container Toolkit
 
-> ç”¨ Docker æ—¶**ä¸éœ€è¦**åœ¨å®¿ä¸»æœº `pip install vllm`ï¼›vLLM åœ¨é•œåƒé‡Œã€‚
+> 用 Docker 时**不需要**在宿主机 `pip install vllm`；vLLM 在镜像里。
 
 ```bash
-# ---- Dockerï¼ˆå®˜æ–¹è„šæœ¬ï¼Œæœ€çœäº‹ï¼›ä¼ä¸šçŽ¯å¢ƒå¯ç”¨ apt æºï¼‰----
+# ---- Docker（官方脚本，最省事；企业环境可用 apt 源）----
 curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker "$USER"     # é‡æ–°ç™»å½•ç”Ÿæ•ˆ
+sudo usermod -aG docker "$USER"     # 重新登录生效
 
 # ---- NVIDIA Container Toolkit ----
 curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey \
@@ -189,27 +189,27 @@ sudo apt-get install -y nvidia-container-toolkit
 sudo nvidia-ctk runtime configure --runtime=docker
 sudo systemctl restart docker
 
-# ---- éªŒè¯ Docker èƒ½æ‹¿åˆ° GPU ----
+# ---- 验证 Docker 能拿到 GPU ----
 docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 ```
 
-> å¦‚æžœäº‘åŽ‚å•†æä¾›ã€ŒGPU ä¼˜åŒ–é•œåƒ / é¢„è£…é©±åŠ¨+Dockerã€ï¼Œä¼˜å…ˆç”¨å®˜æ–¹é•œåƒï¼Œå¯è·³è¿‡æœ¬èŠ‚ã€‚
+> 如果云厂商提供「GPU 优化镜像 / 预装驱动+Docker」，优先用官方镜像，可跳过本节。
 
 ---
 
-## 6. å‡†å¤‡æ¨¡åž‹æƒé‡
+## 6. 准备模型权重
 
-æŒ‰ [`06_model_download.md`](06_model_download.md) ä¸‹è½½åˆ°**å®¿ä¸»æœº**çš„æŒä¹…ç›˜ï¼Œä¾‹å¦‚ï¼š
+按 [`06_model_download.md`](06_model_download.md) 下载到**宿主机**的持久盘，例如：
 
 ```text
 /data/models/Qwen4-35B-A3B/
   config.json
   tokenizer_config.json / tokenizer.json
-  *.safetensorsï¼ˆåˆ†ç‰‡ï¼‰
+  *.safetensors（分片）
   generation_config.json
 ```
 
-æ£€æŸ¥å®Œæ•´æ€§ï¼ˆä¸‹è½½ä¸å®Œæ•´æ˜¯æœ€å¸¸è§çš„å¯åŠ¨å¤±è´¥åŽŸå› ï¼‰ï¼š
+检查完整性（下载不完整是最常见的启动失败原因）：
 
 ```bash
 ls -lh /data/models/Qwen4-35B-A3B | head
@@ -217,93 +217,93 @@ test -f /data/models/Qwen4-35B-A3B/config.json && echo "config.json OK"
 du -sh /data/models/Qwen4-35B-A3B      # BF16 ~70G / FP8 ~35G / 4-bit ~20-25G
 ```
 
-> **ä¸è¦**æŠŠæƒé‡æäº¤è¿› gitã€‚`deploy/vllm/.env` çš„ `MODEL_DIR` æŒ‡å‘å®¿ä¸»æœºè·¯å¾„ï¼›
-> Docker åªè¯»æŒ‚è½½è¿›å®¹å™¨ã€‚
-> å¦‚æžœæƒ³ç”¨ `Qwen/Qwen4-35B-A3B-FP8` ä¹‹ç±»å˜ä½“ï¼ŒæŒ‰ `06_model_download.md` çš„
-> `--repo`/`--revision` æ‹‰å–å¯¹åº”ç›®å½•ï¼Œå†æŠŠ `MODEL_DIR` æŒ‡è¿‡åŽ»ã€‚
+> **不要**把权重提交进 git。`deploy/vllm/.env` 的 `MODEL_DIR` 指向宿主机路径；
+> Docker 只读挂载进容器。
+> 如果想用 `Qwen/Qwen4-35B-A3B-FP8` 之类变体，按 `06_model_download.md` 的
+> `--repo`/`--revision` 拉取对应目录，再把 `MODEL_DIR` 指过去。
 
 ---
 
-## 7. å¯åŠ¨æœåŠ¡
+## 7. 启动服务
 
-### 7.1 è·¯å¾„ Aï¼šDocker Composeï¼ˆæŽ¨èï¼‰
+### 7.1 路径 A：Docker Compose（推荐）
 
 ```bash
 cd deploy/vllm
 cp .env.example .env
-# ç¼–è¾‘ .envï¼šè‡³å°‘è®¾ç½® MODEL_DIRï¼ˆç»å¯¹è·¯å¾„æœ€ç¨³ï¼‰ã€PORTã€æŒ‰éœ€ VLLM_API_KEY
+# 编辑 .env：至少设置 MODEL_DIR（绝对路径最稳）、PORT、按需 VLLM_API_KEY
 
-# è¯­æ³•æ£€æŸ¥ï¼ˆæœ‰ Docker æ—¶ï¼‰
+# 语法检查（有 Docker 时）
 docker compose config
 
-# å¯åŠ¨ï¼ˆé¦–æ¬¡ä¼šæ‹‰é•œåƒï¼ŒåŠ è½½æ¨¡åž‹é€šå¸¸ 5â€“20 åˆ†é’Ÿï¼‰
+# 启动（首次会拉镜像，加载模型通常 5–20 分钟）
 docker compose up -d
 docker compose logs -f vllm
-# çœ‹åˆ° "Uvicorn running on http://0.0.0.0:8000" / "Application startup complete" å³å¯
+# 看到 "Uvicorn running on http://0.0.0.0:8000" / "Application startup complete" 即可
 
-# æŸ¥çœ‹å¥åº·çŠ¶æ€
-docker compose ps          # STATUS åº”ä¸º healthyï¼ˆstart_period å†…å…ˆ startingï¼‰
+# 查看健康状态
+docker compose ps          # STATUS 应为 healthy（start_period 内先 starting）
 ```
 
-å…³é”®å‚æ•°ï¼ˆå·²å†™è¿› composeï¼Œå¯ç”¨çŽ¯å¢ƒå˜é‡è¦†ç›–ï¼‰ï¼š
+关键参数（已写进 compose，可用环境变量覆盖）：
 
 ```text
 --model /models/Qwen4-35B-A3B
 --served-model-name Qwen/Qwen4-35B-A3B
 --host 0.0.0.0 --port 8000
---gpu-memory-utilization 0.9      # OOM æ—¶å…ˆé™åˆ° 0.85/0.8
+--gpu-memory-utilization 0.9      # OOM 时先降到 0.85/0.8
 --max-model-len 32768
---tensor-parallel-size 1           # ä¸€èˆ¬å•å¡ï¼›å¤š H100 æ‰è®¾ 2+
+--tensor-parallel-size 1           # 一般单卡；多 H100 才设 2+
 --trust-remote-code
 --kv-cache-dtype nvfp4
 --attention-config.indexer_kv_dtype fp8
 --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'
 --engram-config '{"cpu_offload": true}'
---api-key ${VLLM_API_KEY}          # ç•™ç©º = ä¸é‰´æƒ
+--api-key ${VLLM_API_KEY}          # 留空 = 不鉴权
 ```
 
-å¤šå¡ç¤ºä¾‹ï¼š
+多卡示例：
 
 ```bash
 TP_SIZE=2 GPU_COUNT=2 GPU_MEM_UTIL=0.92 docker compose up -d
 ```
 
-### 7.2 è·¯å¾„ Bï¼šè£¸æœºè„šæœ¬ï¼ˆä¸è£… Dockerï¼‰
+### 7.2 路径 B：裸机脚本（不装 Docker）
 
 ```bash
-# å»ºè™šæ‹ŸçŽ¯å¢ƒå¹¶è£… vLLMï¼ˆç‰ˆæœ¬è¦æ”¯æŒå¯¹åº”æ¨¡åž‹ç»“æž„ï¼›å»ºè®®å›ºå®šç‰ˆæœ¬ï¼‰
+# 建虚拟环境并装 vLLM（版本要支持对应模型结构；建议固定版本）
 python3 -m venv .venv && source .venv/bin/activate
 pip install -U pip
-pip install "vllm==<æŒ‰å®žæµ‹å›ºå®šçš„ç‰ˆæœ¬>"
+pip install "vllm==<按实测固定的版本>"
 
 cd deploy/vllm
-# åªåšçŽ¯å¢ƒæ£€æŸ¥ï¼Œä¸å¯åŠ¨
+# 只做环境检查，不启动
 MODEL_DIR=/data/models/Qwen4-35B-A3B-FP8 ./serve_qwen4.sh --dry-run
 
-# å¯åŠ¨ï¼ˆå‰å°ï¼›æ—¥å¿—åŒæ—¶å†™ logs/vllm.logï¼‰
+# 启动（前台；日志同时写 logs/vllm.log）
 MODEL_DIR=/data/models/Qwen4-35B-A3B-FP8 ./serve_qwen4.sh
 ```
 
-è„šæœ¬ä¼šæ£€æŸ¥ï¼š`nvidia-smi` å¯ç”¨ â†’ GPU æ•° â‰¥ TP_SIZE â†’ **ç®—åŠ› â‰¥9.0ï¼ˆHopper/Blackwellï¼‰**
-â†’ host RAM â‰¥48GB â†’ æ¨¡åž‹ç›®å½•/`config.json`/æƒé‡æ–‡ä»¶ â†’ `python3 -c "import vllm"` â†’ ç«¯å£æœªè¢«å ç”¨ã€‚
-å¸¸ç”¨å‚æ•°ï¼š
+脚本会检查：`nvidia-smi` 可用 → GPU 数 ≥ TP_SIZE → **算力 ≥9.0（Hopper/Blackwell）**
+→ host RAM ≥48GB → 模型目录/`config.json`/权重文件 → `python3 -c "import vllm"` → 端口未被占用。
+常用参数：
 
 ```bash
 ./serve_qwen4.sh --help
 MODEL_DIR=/data/models/Qwen4-35B-A3B-FP8 ./serve_qwen4.sh --dry-run
-# å·²ç»æ˜¯ FP8 checkpointï¼šä¸è¦åŠ  --fp8ï¼ˆé‚£æ˜¯ç»™ BF16 æƒé‡åšåœ¨çº¿é‡åŒ–ï¼‰
+# 已经是 FP8 checkpoint：不要加 --fp8（那是给 BF16 权重做在线量化）
 TP_SIZE=2 GPU_MEM_UTIL=0.92 ./serve_qwen4.sh
 ```
 
-### 7.3 è·¯å¾„ Cï¼šsystemd å¸¸é©»
+### 7.3 路径 C：systemd 常驻
 
 ```bash
 sudo mkdir -p /etc/fp-vllm
 sudo cp deploy/vllm/.env.example /etc/fp-vllm/fp-vllm.env
 sudo chmod 600 /etc/fp-vllm/fp-vllm.env
-sudo nano /etc/fp-vllm/fp-vllm.env     # MODEL_DIR / VLLM_API_KEY ç­‰
+sudo nano /etc/fp-vllm/fp-vllm.env     # MODEL_DIR / VLLM_API_KEY 等
 
-# æŒ‰å®žé™…æ”¹ unit é‡Œçš„ä»“åº“è·¯å¾„å’Œè¿è¡Œç”¨æˆ·ï¼ˆé»˜è®¤ /opt/facial_palsy, ç”¨æˆ· fpaiï¼‰
+# 按实际改 unit 里的仓库路径和运行用户（默认 /opt/facial_palsy, 用户 fpai）
 sudo cp deploy/vllm/systemd/fp-vllm.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now fp-vllm
@@ -313,46 +313,46 @@ sudo journalctl -u fp-vllm -f
 
 ---
 
-## 8. éªŒè¯ï¼šå¥åº·æ£€æŸ¥ / curl / æŽ¥ pipeline
+## 8. 验证：健康检查 / curl / 接 pipeline
 
-### 8.1 å†…ç½® healthcheck.py
+### 8.1 内置 healthcheck.py
 
 ```bash
 cd deploy/vllm
 
-# æœ¬æœºæ£€æŸ¥ï¼ˆé»˜è®¤ http://127.0.0.1:8000/v1ï¼Œæ¨¡åž‹å Qwen/Qwen4-35B-A3Bï¼‰
+# 本机检查（默认 http://127.0.0.1:8000/v1，模型名 Qwen/Qwen4-35B-A3B）
 python3 healthcheck.py
 
-# æœºå™¨ç‰ˆè¾“å‡ºã€åªçœ‹æ¨¡åž‹åˆ—è¡¨ã€é•¿è¶…æ—¶ï¼ˆå†·å¯åŠ¨ï¼‰
+# 机器版输出、只看模型列表、长超时（冷启动）
 python3 healthcheck.py --json
 python3 healthcheck.py --skip-chat
 python3 healthcheck.py --timeout 120
 
-# æœåŠ¡å¯ç”¨äº† API key æ—¶ï¼Œç”¨çŽ¯å¢ƒå˜é‡ä¼ ï¼Œåˆ«å†™åœ¨å‘½ä»¤è¡ŒåŽ†å²é‡Œ
+# 服务启用了 API key 时，用环境变量传，别写在命令行历史里
 VLLM_API_KEY=*** python3 healthcheck.py
 ```
 
-é€€å‡ºç ï¼š
+退出码：
 
-| ç  | å«ä¹‰ | å…ˆæŸ¥ä»€ä¹ˆ |
+| 码 | 含义 | 先查什么 |
 |---|---|---|
-| 0 | é€šè¿‡ | â€” |
-| 2 | è¿žæŽ¥å¤±è´¥/è¶…æ—¶ | æœåŠ¡æ˜¯å¦å¯åŠ¨ã€ç«¯å£ã€é˜²ç«å¢™ã€base_url æ˜¯å¦å¸¦ `/v1` |
-| 3 | `/v1/models` å¼‚å¸¸ | æ¨¡åž‹åæ˜¯å¦åŒ¹é… `--served-model-name`ã€æ˜¯å¦è¿˜åœ¨åŠ è½½ |
-| 4 | chat completion å¼‚å¸¸ | æ˜¾å­˜/OOMã€æ¨¡åž‹ç»“æž„ã€API key |
+| 0 | 通过 | — |
+| 2 | 连接失败/超时 | 服务是否启动、端口、防火墙、base_url 是否带 `/v1` |
+| 3 | `/v1/models` 异常 | 模型名是否匹配 `--served-model-name`、是否还在加载 |
+| 4 | chat completion 异常 | 显存/OOM、模型结构、API key |
 
-### 8.2 æ‰‹å·¥ curl
+### 8.2 手工 curl
 
 ```bash
 BASE=http://127.0.0.1:8000
 
-# å­˜æ´»
+# 存活
 curl -fsS "$BASE/health"
 
-# æ¨¡åž‹åˆ—è¡¨
+# 模型列表
 curl -fsS "$BASE/v1/models" | python3 -m json.tool
 
-# æœ€å° chat completion
+# 最小 chat completion
 curl -fsS "$BASE/v1/chat/completions" \
   -H 'Content-Type: application/json' \
   -d '{
@@ -363,10 +363,10 @@ curl -fsS "$BASE/v1/chat/completions" \
   }' | python3 -m json.tool
 ```
 
-### 8.3 æŽ¥å›žæœ¬ä»“åº“ pipeline
+### 8.3 接回本仓库 pipeline
 
 ```bash
-cd <repo æ ¹ç›®å½•>
+cd <repo 根目录>
 PYTHONPATH=src python -m fp.cli run \
   --video <video.mp4> \
   --out outputs/real \
@@ -375,144 +375,144 @@ PYTHONPATH=src python -m fp.cli run \
   --model Qwen/Qwen4-35B-A3B
 ```
 
-> **å·²çŸ¥æŽ¥å£ç¼ºå£ï¼ˆP0ï¼‰**ï¼šå½“å‰ `fp.cli` / `AppConfig` æ²¡æœ‰æš´éœ² API key å‚æ•°ï¼Œ
-> å®¢æˆ·ç«¯é»˜è®¤å‘é€ `Authorization: Bearer EMPTY`ï¼ˆ`src/fp/vlm/client.py`ï¼‰ã€‚
-> æ‰€ä»¥ï¼š
+> **已知接口缺口（P0）**：当前 `fp.cli` / `AppConfig` 没有暴露 API key 参数，
+> 客户端默认发送 `Authorization: Bearer EMPTY`（`src/fp/vlm/client.py`）。
+> 所以：
 >
-> - çŽ°åœ¨**ä¸è¦**åœ¨æœåŠ¡ç«¯å¯ç”¨ `--api-key`ï¼ˆå¦åˆ™å®¢æˆ·ç«¯ 401ï¼‰ï¼Œç”¨ç½‘ç»œå±‚é™åˆ¶è®¿é—®ï¼›
-> - è¦å¯ç”¨ tokenï¼Œéœ€è¦ T5/T7 èŒƒå›´ç»™ CLI åŠ  `--api-key`ï¼ˆæˆ–è®©éƒ¨ç½²ç”¨ `VLLM_API_KEY=EMPTY`
->   ä¸´æ—¶å¯¹é½â€”â€”ä½†è¿™æ˜¯å…¬å¼€å€¼ï¼Œç­‰äºŽæ²¡æœ‰å®‰å…¨ï¼Œ**ä¸æŽ¨è**ï¼‰ã€‚
+> - 现在**不要**在服务端启用 `--api-key`（否则客户端 401），用网络层限制访问；
+> - 要启用 token，需要 T5/T7 范围给 CLI 加 `--api-key`（或让部署用 `VLLM_API_KEY=EMPTY`
+>   临时对齐——但这是公开值，等于没有安全，**不推荐**）。
 >
-> æœ¬æ–‡åªè®°å½•è¿™ä¸ªç¼ºå£ï¼Œä¸ä¿®æ”¹ T5/T7 çš„ä»£ç ã€‚
+> 本文只记录这个缺口，不修改 T5/T7 的代码。
 
-**éªŒæ”¶æ ‡å‡†**ï¼š`/v1/models` ä¸Žä¸€æ¬¡ chat completion éƒ½ 200ï¼›`healthcheck.py` é€€å‡ºç  0ï¼›
-pipeline åœ¨ `openai_compat` æ¨¡å¼ä¸‹èƒ½äº§å‡ºä¸€ä¸ª `case.json`ã€‚
+**验收标准**：`/v1/models` 与一次 chat completion 都 200；`healthcheck.py` 退出码 0；
+pipeline 在 `openai_compat` 模式下能产出一个 `case.json`。
 
 ---
 
-## 9. ç½‘ç»œä¸Žå®‰å…¨
+## 9. 网络与安全
 
-**åº•çº¿ï¼š8000 ä¸èƒ½è£¸æš´éœ²å…¬ç½‘ã€‚** ä¸‹é¢æŒ‰ã€Œä»Žç®€åˆ°ä¸¥ã€åˆ—å‡ºåšæ³•ã€‚
+**底线：8000 不能裸暴露公网。** 下面按「从简到严」列出做法。
 
-### 9.1 é˜²ç«å¢™ / å®‰å…¨ç»„ï¼ˆæœ€ä½Žè¦æ±‚ï¼‰
+### 9.1 防火墙 / 安全组（最低要求）
 
 ```bash
-# Ubuntu ufw ç¤ºä¾‹ï¼šSSH åªç»™å›ºå®š IPï¼Œ8000 åªç»™ä¸šåŠ¡æ–¹
+# Ubuntu ufw 示例：SSH 只给固定 IP，8000 只给业务方
 sudo ufw default deny incoming
 sudo ufw allow from <YOUR_IP> to any port 22 proto tcp
-sudo ufw allow from <CLIENT_IP> to any port 8000 proto tcp   # æˆ–å¹²è„†ä¸å¼€
+sudo ufw allow from <CLIENT_IP> to any port 8000 proto tcp   # 或干脆不开
 sudo ufw enable
 sudo ufw status verbose
 ```
 
-äº‘ä¸Šå¯¹åº”ã€Œå®‰å…¨ç»„/é˜²ç«å¢™ã€ï¼šåªæ”¾ 22 å’Œ 8000ï¼Œæ¥æºå†™å…·ä½“ IP/CIDRï¼Œä¸è¦ `0.0.0.0/0`ã€‚
+云上对应「安全组/防火墙」：只放 22 和 8000，来源写具体 IP/CIDR，不要 `0.0.0.0/0`。
 
-### 9.2 æ›´æŽ¨èï¼šåªç»‘å›žçŽ¯ + SSH éš§é“
+### 9.2 更推荐：只绑回环 + SSH 隧道
 
 ```bash
-# 1) æœåŠ¡åªç›‘å¬ 127.0.0.1ï¼šCompose æŠŠç«¯å£æ”¹æˆ "127.0.0.1:8000:8000"ï¼Œ
-#    æˆ– serve_qwen4.sh åŠ  --host 127.0.0.1
-# 2) æœ¬åœ°å»ºéš§é“
+# 1) 服务只监听 127.0.0.1：Compose 把端口改成 "127.0.0.1:8000:8000"，
+#    或 serve_qwen4.sh 加 --host 127.0.0.1
+# 2) 本地建隧道
 ssh -N -L 8000:127.0.0.1:8000 ubuntu@<GPU_HOST>
-# 3) æœ¬åœ°ç…§å¸¸ç”¨ http://127.0.0.1:8000/v1
+# 3) 本地照常用 http://127.0.0.1:8000/v1
 ```
 
-è¿™æ · 8000 å®Œå…¨ä¸å¯¹å…¬ç½‘å¼€æ”¾ï¼Œè®¤è¯ç”± SSH è´Ÿè´£ï¼Œæ˜¯å½“å‰æœ€çœäº‹ä¹Ÿæœ€å®‰å…¨çš„æ–¹æ¡ˆã€‚
+这样 8000 完全不对公网开放，认证由 SSH 负责，是当前最省事也最安全的方案。
 
-### 9.3 API key / åå‘ä»£ç†
+### 9.3 API key / 反向代理
 
-- **API key**ï¼š`VLLM_API_KEY=... docker compose up -d`ï¼ˆæˆ– `.env`ï¼‰ä¼šåŠ  `--api-key`ï¼Œ
-  å®¢æˆ·ç«¯éœ€å¸¦ `Authorization: Bearer <key>`ã€‚æ³¨æ„ 8.3 çš„ç¼ºå£ã€‚
-- **åå‘ä»£ç†**ï¼š`deploy/vllm/nginx.conf.example` ç»™äº† TLS + IP ç™½åå• + é™æµç¤ºä¾‹ï¼›
-  vLLM åªç›‘å¬ 127.0.0.1ï¼Œå¤–éƒ¨åªç» 443ã€‚
-- ç”Ÿæˆ keyï¼š`openssl rand -hex 24`ï¼›åªæ”¾ `.env`/secret managerï¼Œ**ä¸æäº¤**ã€‚
+- **API key**：`VLLM_API_KEY=... docker compose up -d`（或 `.env`）会加 `--api-key`，
+  客户端需带 `Authorization: Bearer <key>`。注意 8.3 的缺口。
+- **反向代理**：`deploy/vllm/nginx.conf.example` 给了 TLS + IP 白名单 + 限流示例；
+  vLLM 只监听 127.0.0.1，外部只经 443。
+- 生成 key：`openssl rand -hex 24`；只放 `.env`/secret manager，**不提交**。
 
-### 9.4 æ•°æ®ä¸Žåˆè§„
+### 9.4 数据与合规
 
-- å½“å‰åªå¤„ç†**æµ‹è¯•è§†é¢‘**ï¼ˆéœ€æ±‚ D8ï¼‰ï¼›çœŸå®žä¸´åºŠæ•°æ®ä¸Šäº‘å‰å¿…é¡»å®Œæˆä¼¦ç†/DPA è¯„ä¼°ã€‚
-- æ—¥å¿—/è¯·æ±‚ä½“å¯èƒ½å«å…³é”®å¸§ã€promptã€ç—…åŽ†ä¸Šä¸‹æ–‡ï¼›ä¸´æ—¶æœºå™¨ç”¨å®Œé”€æ¯ç£ç›˜å¿«ç…§ã€‚
-- æŠ¥å‘Š/è¾“å‡ºä¸è¦å›žä¼ å§“åã€ç—…åŽ†å·ï¼ˆä¸Žä¸»é¡¹ç›®åŽ»æ ‡è¯†åŒ–è¦æ±‚ä¸€è‡´ï¼‰ã€‚
-- ç”¨å®Œå³åœï¼š`docker compose down`ï¼›ä¸å†éœ€è¦æ—¶**å…³æœº/é”€æ¯å®žä¾‹**ï¼Œåˆ«è®© GPU ç©ºè½¬è®¡è´¹ã€‚
+- 当前只处理**测试视频**（需求 D8）；真实临床数据上云前必须完成伦理/DPA 评估。
+- 日志/请求体可能含关键帧、prompt、病历上下文；临时机器用完销毁磁盘快照。
+- 报告/输出不要回传姓名、病历号（与主项目去标识化要求一致）。
+- 用完即停：`docker compose down`；不再需要时**关机/销毁实例**，别让 GPU 空转计费。
 
 ---
 
-## 10. å¸¸è§é—®é¢˜æŽ’æŸ¥
+## 10. 常见问题排查
 
-| ç—‡çŠ¶ | å¯èƒ½åŽŸå›  | å¤„ç† |
+| 症状 | 可能原因 | 处理 |
 |---|---|---|
-| `CUDA out of memory` / `No available memory for the cache blocks` | `GPU_MEM_UTIL` å¤ªé«˜ã€`MAX_MODEL_LEN` å¤ªå¤§ã€æ˜¾å­˜è¢«åˆ«çš„è¿›ç¨‹å  | å…ˆ `nvidia-smi` çœ‹å ç”¨ï¼›`GPU_MEM_UTIL=0.85`â†’`0.8`ï¼›`MAX_MODEL_LEN=16384`ï¼›å¤šå¡ `TP_SIZE=2`ï¼›æ¢ FP8/4-bit |
-| å¯åŠ¨å¾ˆæ…¢ / ä¸€ç›´ `starting` | é¦–æ¬¡åŠ è½½æƒé‡ã€ç¼–è¯‘ CUDA graphã€ä¸‹è½½åˆ†ç‰‡ | æ­£å¸¸ 5â€“20 åˆ†é’Ÿï¼›`docker compose logs -f vllm` çœ‹è¿›åº¦ï¼›healthcheck `start_period` å·²æ”¾å®½åˆ° 1200s |
-| `Address already in use` / ç«¯å£å ç”¨ | 8000 è¢«æ—§è¿›ç¨‹/åˆ«çš„æœåŠ¡å ç”¨ | `ss -ltnp \| grep :8000`ã€`lsof -i:8000`ï¼›`docker compose down`ï¼›æˆ–æ¢ `PORT` |
-| `Model path does not exist` / ç›®å½•æ˜¯ç©ºçš„ | `MODEL_DIR` å†™é”™ã€ç›¸å¯¹è·¯å¾„åŸºå‡†ä¸å¯¹ã€æ²¡ä¸‹å®Œ | ç”¨**ç»å¯¹è·¯å¾„**ï¼›ç¡®è®¤ `config.json` + `*.safetensors`ï¼›æŒ‰ `06_model_download.md` è¡¥ä¸‹è½½ |
-| `Permission denied` è¯»æ¨¡åž‹ | æƒé‡å±žä¸»/æƒé™ã€SELinuxã€æŒ‚è½½åªè¯» | `sudo chmod -R a+rX <model_dir>`ï¼›SELinux åŠ  `:z` æŒ‚è½½ï¼›ç¡®è®¤ç›®å½•å¯¹å®¹å™¨å†… root å¯è¯» |
-| `could not select device driver "nvidia"` | æ²¡è£… NVIDIA Container Toolkit æˆ–æ²¡é‡å¯ docker | é‡åšç¬¬ 5 èŠ‚ï¼›`sudo systemctl restart docker`ï¼›`docker run --rm --gpus all ...` éªŒè¯ |
-| `nvidia-smi` æŠ¥é”™ / æ‰¾ä¸åˆ° GPU | é©±åŠ¨æ²¡è£…ã€å®žä¾‹éž GPU åž‹å·ã€å†…æ ¸å‡çº§åŽé©±åŠ¨ä¸åŒ¹é… | äº‘ä¸Šæ¢ã€ŒGPU ä¼˜åŒ–é•œåƒã€æˆ–è£…å¯¹åº”é©±åŠ¨ï¼›ç¡®è®¤å®žä¾‹è§„æ ¼ï¼›å¿…è¦æ—¶é‡è£…é©±åŠ¨å¹¶é‡å¯ |
-| å¯åŠ¨æŠ¥ FP8/æž¶æž„ä¸æ”¯æŒ | å¡æ˜¯ A100ï¼ˆ8.0ï¼‰æˆ– Adaï¼ŒQwen4 vLLM ä¸åœ¨æ”¯æŒèŒƒå›´ | æ¢ H100/H200/B200ï¼›ä¸è¦è¯•å›¾ç”¨ A100 çœé¢„ç®— |
-| `does not support architecture` / æƒé‡åŠ è½½å¤±è´¥ | é•œåƒæ˜¯ `:latest` è€Œä¸æ˜¯ `:qwen4`ï¼›vLLM ç‰ˆæœ¬å¤ªæ—§ï¼›ç¼º `--trust-remote-code` | ç”¨ `vllm/vllm-openai:qwen4`ï¼›æŒ‰å®˜æ–¹ recipe åŠ  `--trust-remote-code` ç­‰å‚æ•° |
-| å¯åŠ¨æ—¶ host RAM OOM | N-gram table éœ€è¦ ~20.5GB host memory | å®žä¾‹ RAM â‰¥64GBï¼›ç¡®è®¤ä¸æ˜¯åªçœ‹äº† GPU æ˜¾å­˜ |
-| chat è¿”å›ž 401 | æœåŠ¡ç«¯å¼€äº† `--api-key`ï¼Œå®¢æˆ·ç«¯æ²¡å¸¦/å¸¦é”™ | å½“å‰ CLI ç¼ºå£è§ 8.3ï¼šå…ˆå…³æœåŠ¡ç«¯ keyï¼Œç”¨ç½‘ç»œé™åˆ¶ï¼›æˆ–ç»™ CLI è¡¥ `--api-key` |
-| healthcheck è¿”å›ž 2/3 | base_url é”™ï¼ˆå°‘äº† `/v1`ï¼‰ã€æœåŠ¡æ²¡èµ·ã€é˜²ç«å¢™ | å¯¹ç…§ 8.2 curlï¼›`/health` ä¸å¸¦ `/v1`ï¼ŒAPI å¸¦ `/v1` |
-| å®¹å™¨åå¤é‡å¯ | OOMã€æƒé‡æŸåã€`shm`/`ipc` é…ç½® | `docker compose logs --tail=200 vllm`ï¼›ç¡®è®¤ `ipc: host`ï¼›æŒ‰ OOM å¤„ç† |
-| ä¸‹è½½æ…¢/ä¸­æ–­ | HF ç½‘ç»œã€é•œåƒæºã€gated æ¨¡åž‹ | æŒ‰ `06_model_download.md` çš„é•œåƒ/æ–­ç‚¹ç»­ä¼ ï¼›è®¾ç½® `HF_TOKEN`ï¼ˆgated æ¨¡åž‹ï¼‰ |
+| `CUDA out of memory` / `No available memory for the cache blocks` | `GPU_MEM_UTIL` 太高、`MAX_MODEL_LEN` 太大、显存被别的进程占 | 先 `nvidia-smi` 看占用；`GPU_MEM_UTIL=0.85`→`0.8`；`MAX_MODEL_LEN=16384`；多卡 `TP_SIZE=2`；换 FP8/4-bit |
+| 启动很慢 / 一直 `starting` | 首次加载权重、编译 CUDA graph、下载分片 | 正常 5–20 分钟；`docker compose logs -f vllm` 看进度；healthcheck `start_period` 已放宽到 1200s |
+| `Address already in use` / 端口占用 | 8000 被旧进程/别的服务占用 | `ss -ltnp \| grep :8000`、`lsof -i:8000`；`docker compose down`；或换 `PORT` |
+| `Model path does not exist` / 目录是空的 | `MODEL_DIR` 写错、相对路径基准不对、没下完 | 用**绝对路径**；确认 `config.json` + `*.safetensors`；按 `06_model_download.md` 补下载 |
+| `Permission denied` 读模型 | 权重属主/权限、SELinux、挂载只读 | `sudo chmod -R a+rX <model_dir>`；SELinux 加 `:z` 挂载；确认目录对容器内 root 可读 |
+| `could not select device driver "nvidia"` | 没装 NVIDIA Container Toolkit 或没重启 docker | 重做第 5 节；`sudo systemctl restart docker`；`docker run --rm --gpus all ...` 验证 |
+| `nvidia-smi` 报错 / 找不到 GPU | 驱动没装、实例非 GPU 型号、内核升级后驱动不匹配 | 云上换「GPU 优化镜像」或装对应驱动；确认实例规格；必要时重装驱动并重启 |
+| 启动报 FP8/架构不支持 | 卡是 A100（8.0）或 Ada，Qwen4 vLLM 不在支持范围 | 换 H100/H200/B200；不要试图用 A100 省预算 |
+| `does not support architecture` / 权重加载失败 | 镜像是 `:latest` 而不是 `:qwen4`；vLLM 版本太旧；缺 `--trust-remote-code` | 用 `vllm/vllm-openai:qwen4`；按官方 recipe 加 `--trust-remote-code` 等参数 |
+| 启动时 host RAM OOM | N-gram table 需要 ~20.5GB host memory | 实例 RAM ≥64GB；确认不是只看了 GPU 显存 |
+| chat 返回 401 | 服务端开了 `--api-key`，客户端没带/带错 | 当前 CLI 缺口见 8.3：先关服务端 key，用网络限制；或给 CLI 补 `--api-key` |
+| healthcheck 返回 2/3 | base_url 错（少了 `/v1`）、服务没起、防火墙 | 对照 8.2 curl；`/health` 不带 `/v1`，API 带 `/v1` |
+| 容器反复重启 | OOM、权重损坏、`shm`/`ipc` 配置 | `docker compose logs --tail=200 vllm`；确认 `ipc: host`；按 OOM 处理 |
+| 下载慢/中断 | HF 网络、镜像源、gated 模型 | 按 `06_model_download.md` 的镜像/断点续传；设置 `HF_TOKEN`（gated 模型） |
 
 ---
 
-## 11. è¿ç»´è¦ç‚¹
+## 11. 运维要点
 
 ```bash
-# æ—¥å¿—
+# 日志
 docker compose logs -f vllm
-tail -f logs/vllm.log                 # è£¸æœºè„šæœ¬
+tail -f logs/vllm.log                 # 裸机脚本
 journalctl -u fp-vllm -f              # systemd
 
-# çŠ¶æ€ / èµ„æº
+# 状态 / 资源
 docker compose ps
 nvidia-smi
 docker stats fp-vllm
 
-# é‡å¯ï¼ˆæ”¹é…ç½®/æ¢æ¨¡åž‹åŽï¼‰
+# 重启（改配置/换模型后）
 docker compose down && docker compose up -d
 sudo systemctl restart fp-vllm
 
-# åœæ­¢ï¼ˆåœæ­¢è®¡è´¹ï¼›æ•°æ®ç›˜æ˜¯å¦ç»§ç»­è®¡è´¹çœ‹äº‘åŽ‚å•†ï¼‰
+# 停止（停止计费；数据盘是否继续计费看云厂商）
 docker compose down
 sudo systemctl stop fp-vllm
 ```
 
-- Qwen4 ç”¨ `vllm/vllm-openai:qwen4`ï¼›ç”Ÿäº§å¯å›ºå®šåˆ°è¯¥ tag çš„ digestï¼Œå‡çº§å‰åœ¨æµ‹è¯•æœºéªŒè¯ã€‚
-  ä¸è¦ç”¨ `latest`ï¼ˆå¯èƒ½æ²¡æœ‰ `qwen4_moe` æ”¯æŒï¼‰ã€‚
-- ç›‘æŽ§ï¼š`/health` å¯ç”¨æ€§ã€é¦– token å»¶è¿Ÿã€GPU åˆ©ç”¨çŽ‡/æ˜¾å­˜ã€é”™è¯¯çŽ‡ã€‚
-- æ¯æ¬¡å˜æ›´è®°å½•ï¼šé•œåƒ tagã€vLLM ç‰ˆæœ¬ã€æ¨¡åž‹å˜ä½“ã€é‡åŒ–æ–¹å¼ã€å¯åŠ¨å‚æ•°ã€ç¡¬ä»¶åž‹å·ã€‚
+- Qwen4 用 `vllm/vllm-openai:qwen4`；生产可固定到该 tag 的 digest，升级前在测试机验证。
+  不要用 `latest`（可能没有 `qwen4_moe` 支持）。
+- 监控：`/health` 可用性、首 token 延迟、GPU 利用率/显存、错误率。
+- 每次变更记录：镜像 tag、vLLM 版本、模型变体、量化方式、启动参数、硬件型号。
 
 ---
 
-## 12. éªŒæ”¶ checklistï¼ˆæ‹¿åˆ° GPU åŽé€é¡¹æ‰“å‹¾ï¼‰
+## 12. 验收 checklist（拿到 GPU 后逐项打勾）
 
-- [ ] `nvidia-smi` æ­£å¸¸ï¼Œé©±åŠ¨ â‰¥ 535ï¼ˆæŽ¨è 550+ï¼‰ï¼Œå®žä¾‹æ˜¯ç‹¬å  GPU
-- [ ] Docker + NVIDIA Container Toolkit å¯ç”¨ï¼ˆ`docker run --gpus all ... nvidia-smi` æˆåŠŸï¼‰
-- [ ] æƒé‡ä¸‹è½½å®Œæ•´ï¼š`config.json` + åˆ†ç‰‡ + tokenizerï¼Œå¤§å°ç¬¦åˆæ‰€é€‰å˜ä½“
-- [ ] `docker compose config` æ— æŠ¥é”™ï¼›`.env` æœªè¢«æäº¤
-- [ ] `docker compose up -d` åŽå®¹å™¨åˆ° `healthy`ï¼›æ—¥å¿—å‡ºçŽ° `Application startup complete`
-- [ ] `python3 healthcheck.py` é€€å‡ºç  0ï¼ˆ`/v1/models` + chat completion éƒ½é€šè¿‡ï¼‰
-- [ ] æ‰‹å·¥ curl `/v1/models`ã€`/v1/chat/completions` éƒ½ 200
-- [ ] å®‰å…¨ç»„åªå¼€ 22ï¼ˆé™ IPï¼‰ï¼Œ8000 æœªè£¸æš´éœ²å…¬ç½‘ / èµ°éš§é“æˆ–åä»£
-- [ ] `python -m fp.cli run --vlm openai_compat ...` èƒ½äº§å‡º `case.json`
-- [ ] è®°å½•æœºå™¨è§„æ ¼ã€é•œåƒ/vLLM ç‰ˆæœ¬ã€å‚æ•°ã€è€—æ—¶ï¼›ç”¨å®Œåœæœº
+- [ ] `nvidia-smi` 正常，驱动 ≥ 535（推荐 550+），实例是独占 GPU
+- [ ] Docker + NVIDIA Container Toolkit 可用（`docker run --gpus all ... nvidia-smi` 成功）
+- [ ] 权重下载完整：`config.json` + 分片 + tokenizer，大小符合所选变体
+- [ ] `docker compose config` 无报错；`.env` 未被提交
+- [ ] `docker compose up -d` 后容器到 `healthy`；日志出现 `Application startup complete`
+- [ ] `python3 healthcheck.py` 退出码 0（`/v1/models` + chat completion 都通过）
+- [ ] 手工 curl `/v1/models`、`/v1/chat/completions` 都 200
+- [ ] 安全组只开 22（限 IP），8000 未裸暴露公网 / 走隧道或反代
+- [ ] `python -m fp.cli run --vlm openai_compat ...` 能产出 `case.json`
+- [ ] 记录机器规格、镜像/vLLM 版本、参数、耗时；用完停机
 
 ---
 
-## 13. é™åˆ¶ä¸ŽæœªéªŒè¯äº‹é¡¹ï¼ˆåŠ¡å¿…å¦‚å®žè½¬è¿°ï¼‰
+## 13. 限制与未验证事项（务必如实转述）
 
-1. **æ²¡æœ‰çœŸå®žäº‘èµ„æº**ï¼šæœ¬æ–‡æ²¡æœ‰åœ¨äº‘ä¸Šæ‰§è¡Œè¿‡ï¼›ä¹Ÿæ²¡æœ‰çœŸå®ž GPUï¼Œ**vLLM çœŸå®žå¯åŠ¨ã€æ˜¾å­˜å ç”¨ã€
-   é¦– token å»¶è¿Ÿã€Qwen4 æ¨¡åž‹çš„ vLLM æ”¯æŒæƒ…å†µéƒ½æœªå®žæµ‹**ã€‚
-2. **æ¨¡åž‹æ ‡è¯†**ï¼š`Qwen/Qwen4-35B-A3B` æ˜¯é¡¹ç›®çº¦å®šçš„ served nameï¼›å®žé™… HF repo id/æƒé‡
-   å˜ä½“ä»¥ `06_model_download.md` å’Œæ¨¡åž‹å¡ä¸ºå‡†ï¼Œéƒ¨ç½²å‰å…ˆ `--dry-run` + å¯åŠ¨æ—¥å¿—æ ¸å¯¹ã€‚
-3. **æˆæœ¬æ— æ•°å­—**ï¼šç¬¬ 3 èŠ‚æ˜¯è¯¢ä»·æ¨¡æ¿ï¼›ä»»ä½•å…·ä½“ä»·æ ¼éƒ½å¿…é¡»çŽ°åœºæŸ¥ï¼Œæœ¬æ–‡ä¸æä¾›ã€‚
-4. **æœ¬æœºéªŒè¯èƒ½åŠ›æœ‰é™**ï¼šå½“å‰çŽ¯å¢ƒæ—  Dockerã€æ—  GPUï¼›Git Bash / WSL åœ¨æ²™ç®±å†…æ— æ³•å¯åŠ¨
-   ï¼ˆ`couldn't create signal pipe`ï¼‰ï¼Œå› æ­¤ **`bash -n` æœªèƒ½æ‰§è¡Œ**ã€‚å·²åšçš„æ˜¯ï¼š
-   `python healthcheck.py --help`ã€healthcheck å¯¹æœ¬åœ° stub æœåŠ¡çš„ 11 ä¸ªç”¨ä¾‹ã€
-   compose çš„ YAML è§£æžã€`serve_qwen4.sh` çš„é™æ€ç»“æž„æ£€æŸ¥ï¼ˆå—é…å¹³/å¼•å·/è¦æ±‚ç‰‡æ®µï¼‰ï¼Œ
-   **éƒ½ä¸æ˜¯è¿è¡Œæ—¶éªŒè¯**ã€‚åˆ°çœŸå®žæœºå™¨åŽè¯·å…ˆè·‘ `bash -n` å’Œ `--dry-run`ã€‚
-5. **API key é“¾è·¯ç¼ºå£**ï¼šè§ 8.3ï¼Œéœ€è¦ T5/T7 è¡¥å®¢æˆ·ç«¯å‚æ•°ï¼›å½“å‰æŽ¨èç½‘ç»œå±‚éš”ç¦»ã€‚
-6. **é‡åŒ–æ•ˆæžœ/è´¨é‡æœªéªŒè¯**ï¼šFP8ã€4-bit å¯¹é‡è¡¨è¯„åˆ†çš„å½±å“éœ€è¦åŽç»­ç”¨ 2 æ¡è§†é¢‘åšä¸€è‡´æ€§æ£€æŸ¥
-   ï¼ˆä¸Žä¸»é¡¹ç›® P0/P1 è®¡åˆ’ä¸€è‡´ï¼‰ã€‚
+1. **没有真实云资源**：本文没有在云上执行过；也没有真实 GPU，**vLLM 真实启动、显存占用、
+   首 token 延迟、Qwen4 模型的 vLLM 支持情况都未实测**。
+2. **模型标识**：`Qwen/Qwen4-35B-A3B` 是项目约定的 served name；实际 HF repo id/权重
+   变体以 `06_model_download.md` 和模型卡为准，部署前先 `--dry-run` + 启动日志核对。
+3. **成本无数字**：第 3 节是询价模板；任何具体价格都必须现场查，本文不提供。
+4. **本机验证能力有限**：当前环境无 Docker、无 GPU；Git Bash / WSL 在沙箱内无法启动
+   （`couldn't create signal pipe`），因此 **`bash -n` 未能执行**。已做的是：
+   `python healthcheck.py --help`、healthcheck 对本地 stub 服务的 11 个用例、
+   compose 的 YAML 解析、`serve_qwen4.sh` 的静态结构检查（块配平/引号/要求片段），
+   **都不是运行时验证**。到真实机器后请先跑 `bash -n` 和 `--dry-run`。
+5. **API key 链路缺口**：见 8.3，需要 T5/T7 补客户端参数；当前推荐网络层隔离。
+6. **量化效果/质量未验证**：FP8、4-bit 对量表评分的影响需要后续用 2 条视频做一致性检查
+   （与主项目 P0/P1 计划一致）。

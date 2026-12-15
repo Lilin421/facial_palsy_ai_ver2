@@ -1,4 +1,4 @@
-﻿# Agentic Facial-Palsy Grading: Architecture and Task Split
+# Agentic Facial-Palsy Grading: Architecture and Task Split
 
 **Status**: implemented in `src/fp/agent/` + `agent/` (mock video run: `docs/12_agent_run_report.md`)  
 **Input**: `data/video/mock_video.mp4` (49.3 s, 1280x720, 29 fps, AAC audio)  

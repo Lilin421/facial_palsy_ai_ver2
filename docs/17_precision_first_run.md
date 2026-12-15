@@ -1,4 +1,4 @@
-﻿# Precision-first run (v5): critic + MediaPipe + normal-first
+# Precision-first run (v5): critic + MediaPipe + normal-first
 
 **Date**: 2026-12-14  
 **API**: Alibaba Cloud Model Studio `qwen4-35b-a3b` (HTTP 200; recharge active)  

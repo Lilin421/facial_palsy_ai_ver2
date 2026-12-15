@@ -1,14 +1,22 @@
-﻿# é¢ç¥žç»åŠŸèƒ½ AI è‡ªåŠ¨è¯„åˆ†ç³»ç»Ÿï¼ˆFacial Palsy AI Scoringï¼‰
+# 面神经功能 AI 自动评分系统（Facial Palsy AI Scoring）
 
-æŠŠåŒ»ç”Ÿå£ä»¤å¼•å¯¼ä¸‹çš„æ ‡å‡†é¢ç¥žç»æ£€æŸ¥è§†é¢‘ï¼Œè‡ªåŠ¨åˆ‡æˆ `rest` + 12 ç§è¡¨æƒ…çš„æ¯æ¬¡å°è¯•ï¼ˆattemptï¼‰ï¼Œ
-åšå…³é”®ç‚¹/å‡ ä½•æµ‹é‡ï¼Œç”± VLMï¼ˆQwen4-35B-A3Bï¼Œå¯ mockï¼‰é€é¡¹è¯„åˆ†ï¼Œå†ç”±ç¡®å®šæ€§è§„åˆ™å¼•æ“Žåˆæˆ
-**Houseâ€“Brackmann / Sunnybrook / Sydney** ä¸‰ä¸ªé‡è¡¨ï¼Œè¾“å‡ºå¯å›žæº¯è¯æ®çš„ `CaseResult` JSONã€‚
+> **Repository:** <https://github.com/Lilin421/facial_palsy_ai_ver2>
+>
+> Code, skills/prompts, references, synthetic examples, and docs are committed.
+> Videos, model weights, API keys, `outputs/`, and review screenshots containing
+> the subject's face are intentionally excluded.
 
-å½“å‰é˜¶æ®µï¼ˆP0 smoke testï¼‰ç›®æ ‡ï¼š**ç”¨ 2 æ¡è§†é¢‘è·‘é€šæœ€å°é“¾è·¯**ï¼Œä¸åšç»Ÿè®¡éªŒè¯ã€ä¸åšå®Œæ•´å‰ç«¯ã€‚
-éœ€æ±‚ä¸Žä»»åŠ¡æ‹†è§£è§ [`docs/03_requirements_v0.3.md`](docs/03_requirements_v0.3.md)ã€
-[`docs/04_task_breakdown.md`](docs/04_task_breakdown.md)ã€‚
-ä¸‰ä»¶äº‹ï¼ˆæ¨¡åž‹ä¸‹è½½ / äº‘ GPU / å‰ç«¯ï¼‰çš„å½“å‰çŠ¶æ€ä¸Žå‘½ä»¤è§
-[`docs/09_setup_status.md`](docs/09_setup_status.md)ã€‚
+把医生口令引导下的标准面神经检查视频，自动切成 `rest` + 12 种表情的每次尝试（attempt），
+做关键点/几何测量，由 VLM（Qwen4-35B-A3B，可 mock）逐项评分，再由确定性规则引擎合成
+**House–Brackmann / Sunnybrook / Sydney** 三个量表，输出可回溯证据的 `CaseResult` JSON。
+
+当前主入口是下面的 **Unified agent workflow**：整段视频 → audio+低 fps 分段 → 人工审核
+→ 逐表情分析 → critic → 跨片段一致性 → HB/Sunnybrook/Sydney + 网页流程视图。
+早期 P0 smoke-test / 旧 `fp` CLI 的内容保留在仓库下半部分作历史与兼容参考。
+
+需求与任务拆解见 [`docs/03_requirements_v0.3.md`](docs/03_requirements_v0.3.md)、
+[`docs/04_task_breakdown.md`](docs/04_task_breakdown.md)；当前统一流程见
+[`docs/18_unified_workflow.md`](docs/18_unified_workflow.md)。
 
 ## Unified agent workflow (canonical, 2026-12-15)
 
@@ -35,7 +43,7 @@ python web/serve.py   # http://127.0.0.1:8080/agent-flow.html?run=mock_exam
 
 - **Workflow view**: `/agent-flow.html?run=<run_id>` (stages, scores, critic, tokens/time, per-expression table).
 - **Clip review**: `/agent-review.html?run=outputs/agent/<run_id>/manifest.json`.
-- **Current demo**: `outputs/agent/mock_exam` â€” 13 clips, **HB I / Sunnybrook 100 /
+- **Current demo**: `outputs/agent/mock_exam` — 13 clips, **HB I / Sunnybrook 100 /
   Sydney 15 + synk 0**, 296,708 prompt + 9,695 completion tokens, ~94 s prepare+analyze.
 - Face-crop 448 + 4 fps clipping cut prompt tokens by ~33% (clipping) / ~28%
   (first pass) versus the previous run; platysma stays full-frame for the neck.
@@ -47,80 +55,80 @@ python web/serve.py   # http://127.0.0.1:8080/agent-flow.html?run=mock_exam
 The older P0 smoke-test/VLM sections below are kept for history and for the
 legacy `fp` CLI; the agent uses the `fp.agent` package and the workflow above.
 
-## ç›®å½•
+## 目录
 
 ```text
 src/fp/
-  core/       # å…±äº«å¥‘çº¦ï¼ˆT1ï¼‰ï¼š13 ç±»æ ‡ç­¾ã€dataclass æ¨¡åž‹ã€é…ç½®ã€JSON è¯»å†™
-  ingest/     # T2ï¼šè§†é¢‘è¯»å–ã€è´¨æŽ§
-  segment/    # T3ï¼š13 ç±»æ—¶é—´å®šä½
-  measure/    # T4ï¼šå…³é”®ç‚¹/æµ‹é‡ï¼ˆæœ¬è½®è·³è¿‡ï¼›pipeline ç”¨æœ€å°å…³é”®å¸§è¯æ®ï¼‰
-  vlm/        # T5ï¼šVLM å®¢æˆ·ç«¯ã€promptã€JSON schema
-  scales/     # T6ï¼šä¸‰é‡è¡¨è§„åˆ™ã€æ ¡éªŒã€GT å¯¹æ¯”
-  pipeline/   # T7ï¼šç¼–æŽ’
-  cli.py      # T7ï¼šå‘½ä»¤è¡Œå…¥å£
-prompts/      # T5ï¼šprompt åº“
-tests/        # å„æ¨¡å—å•æµ‹
+  core/       # 共享契约（T1）：13 类标签、dataclass 模型、配置、JSON 读写
+  ingest/     # T2：视频读取、质控
+  segment/    # T3：13 类时间定位
+  measure/    # T4：关键点/测量（本轮跳过；pipeline 用最小关键帧证据）
+  vlm/        # T5：VLM 客户端、prompt、JSON schema
+  scales/     # T6：三量表规则、校验、GT 对比
+  pipeline/   # T7：编排
+  cli.py      # T7：命令行入口
+prompts/      # T5：prompt 库
+tests/        # 各模块单测
 ```
 
-## çŽ¯å¢ƒä¸Žå®‰è£…
+## 环境与安装
 
-è¦æ±‚ **Python â‰¥ 3.11**ï¼ˆå·²åœ¨ 3.12 ä¸ŠéªŒè¯ï¼‰ã€‚è¿è¡Œä¾èµ–ï¼š`numpy`ã€`opencv-python-headless`ã€
-`mediapipe`ã€`httpx`ï¼ˆè§ `pyproject.toml`ï¼‰ã€‚
+要求 **Python ≥ 3.11**（已在 3.12 上验证）。运行依赖：`numpy`、`opencv-python-headless`、
+`mediapipe`、`httpx`（见 `pyproject.toml`）。
 
 ```powershell
-# åœ¨ä»“åº“æ ¹ç›®å½•ï¼ˆéœ€è¦ç½‘ç»œå¯è®¿é—®åŒ…æºï¼‰
+# 在仓库根目录（需要网络可访问包源）
 py -m pip install -e .
 ```
 
-> å½“å‰æœºå™¨æ— æ³•ä»ŽåŒ…æºå®‰è£…ç¬¬ä¸‰æ–¹åŒ…ï¼Œä¸” **pytest ä¸å¯ç”¨**ã€‚å› æ­¤å…±äº«å¥‘çº¦çš„æµ‹è¯•åªç”¨
-> æ ‡å‡†åº“ `unittest` ç¼–å†™ï¼š**ä¸å®‰è£…ä»»ä½•ä¾èµ–ä¹Ÿèƒ½è·‘é€š**ï¼ˆ`fp.core` ä»…ç”¨æ ‡å‡†åº“ï¼‰ã€‚
+> 当前机器无法从包源安装第三方包，且 **pytest 不可用**。因此共享契约的测试只用
+> 标准库 `unittest` 编写：**不安装任何依赖也能跑通**（`fp.core` 仅用标准库）。
 
-## è¿è¡Œæµ‹è¯•
+## 运行测试
 
-åœ¨ä»“åº“æ ¹ç›®å½•æ‰§è¡Œï¼ˆæµ‹è¯•æ–‡ä»¶ä¼šè‡ªè¡ŒæŠŠ `src/` åŠ å…¥ `sys.path`ï¼Œæ— éœ€å…ˆå®‰è£…ï¼‰ï¼š
+在仓库根目录执行（测试文件会自行把 `src/` 加入 `sys.path`，无需先安装）：
 
 ```powershell
 py -m unittest discover -s tests -p "test_core.py" -v
 ```
 
-å…¶ä»–æ¨¡å—çš„æµ‹è¯•åˆ°ä½åŽå¯ä»¥è·‘å…¨éƒ¨ï¼š
+其他模块的测试到位后可以跑全部：
 
 ```powershell
 py -m unittest discover -s tests -p "test_*.py" -v
 ```
 
-ï¼ˆ`pyproject.toml` ä¸­ä¿ç•™äº† `pytest` ä½œä¸ºå¯é€‰çš„å¼€å‘ä¾èµ–ï¼Œæœªæ¥æœ‰ç½‘ç»œæ—¶å¯
-`py -m pip install pytest && py -m pytest tests/`ã€‚ï¼‰
+（`pyproject.toml` 中保留了 `pytest` 作为可选的开发依赖，未来有网络时可
+`py -m pip install pytest && py -m pytest tests/`。）
 
 
-## smoke testï¼ˆT7ï¼‰
+## smoke test（T7）
 
-å½“å‰ T7 å·²èƒ½è·‘é€š mock æ¨¡å¼ï¼ˆä¸éœ€è¦ GPU / ç½‘ç»œï¼‰ï¼š
+当前 T7 已能跑通 mock 模式（不需要 GPU / 网络）：
 
 ```powershell
 $env:PYTHONPATH="src"
 python -m fp.cli run --video data/videos/case.mp4 --out outputs --vlm mock --scenario normal
 ```
 
-è¾“å‡ºï¼š
+输出：
 
 ```text
-outputs/<video_id>/case.json        # ä¸‰é‡è¡¨é€é¡¹åˆ† + æ€»åˆ† + è¯æ® + ç‰ˆæœ¬
-outputs/<video_id>/run_meta.json    # è´¨æŽ§ã€åˆ†æ®µæ•°ã€æ ¡éªŒé—®é¢˜ã€æ¨¡åž‹ç‰ˆæœ¬
+outputs/<video_id>/case.json        # 三量表逐项分 + 总分 + 证据 + 版本
+outputs/<video_id>/run_meta.json    # 质控、分段数、校验问题、模型版本
 outputs/<video_id>/vlm_payloads.json
-outputs/<video_id>/evidence/        # æ¯ä¸ª segment çš„å…³é”®å¸§
+outputs/<video_id>/evidence/        # 每个 segment 的关键帧
 ```
 
-æŽ¥è‡ªæ‰˜ç®¡ vLLM æ—¶æŠŠ `--vlm mock` æ¢æˆï¼š
+接自托管 vLLM 时把 `--vlm mock` 换成：
 
 ```powershell
 python -m fp.cli run --video <path> --out outputs --vlm openai_compat `
   --base-url http://127.0.0.1:8000/v1 --model Qwen/Qwen4-35B-A3B
 ```
 
-> T4 æœ¬è½®æŒ‰ç”¨æˆ·è¦æ±‚è·³è¿‡ï¼›`measure/` ä»£ç ä¿ç•™ä½† pipeline ä¸ä¾èµ–å®ƒï¼Œå½“å‰åªä¿è¯æ¯ä¸ª
-> segment æœ‰ä¸€ä¸ªçœŸå®žå…³é”®å¸§ï¼Œä¸åš MediaPipe å‡ ä½•æµ‹é‡ã€‚
+> T4 本轮按用户要求跳过；`measure/` 代码保留但 pipeline 不依赖它，当前只保证每个
+> segment 有一个真实关键帧，不做 MediaPipe 几何测量。
 
 ## Agentic pipeline (skills / references / examples)
 
@@ -136,9 +144,9 @@ audio commands + MediaPipe features + coarse motion
 Knowledge base:
 
 - [`agent/AGENT.md`](agent/AGENT.md)
-- [`agent/skills/`](agent/skills/) â€” 12 action skills + segmentation/analysis/aggregation
-- [`agent/reference/`](agent/reference/) â€” action definitions, scales, ASR lexicon, MediaPipe API, schemas
-- [`agent/examples/`](agent/examples/) â€” synthetic few-shot examples
+- [`agent/skills/`](agent/skills/) — 12 action skills + segmentation/analysis/aggregation
+- [`agent/reference/`](agent/reference/) — action definitions, scales, ASR lexicon, MediaPipe API, schemas
+- [`agent/examples/`](agent/examples/) — synthetic few-shot examples
 
 Run on the mock video (no GPU required for the mock mode):
 
@@ -227,42 +235,42 @@ Current v5 result: **HB I**, **Sunnybrook 100**, **Sydney 15/15 + synkinesis
 The older analysis report (old rules, pre-critic):
 [`docs/16_analysis_report.md`](docs/16_analysis_report.md).
 
-## å¯è§†å‰ç«¯ v1
+## 可视前端 v1
 
-æ— éœ€ npm / CDNï¼Œçº¯é™æ€ï¼š
+无需 npm / CDN，纯静态：
 
 ```powershell
 python web/serve.py
 # http://127.0.0.1:8080/
 ```
 
-æ•°æ®æ¥è‡ª `web/data/cases.json`ï¼ˆnormal + abnormal ä¸¤ä¸ª mock caseï¼‰ã€‚æ¢çœŸå®ž caseï¼š
+数据来自 `web/data/cases.json`（normal + abnormal 两个 mock case）。换真实 case：
 
 ```powershell
 python scripts/build_web_cases.py --case patient01=outputs/patient01/case.json
 ```
 
-## æ¨¡åž‹ä¸‹è½½ä¸Žäº‘ GPU
+## 模型下载与云 GPU
 
-- ä¸‹è½½è„šæœ¬ï¼š[`scripts/download_qwen4.py`](scripts/download_qwen4.py)ï¼ˆå½“å‰çŽ¯å¢ƒæ²¡æœ‰å¤–ç½‘ï¼ŒåªéªŒè¯äº† `--dry-run`ï¼‰
+- 下载脚本：[`scripts/download_qwen4.py`](scripts/download_qwen4.py)（当前环境没有外网，只验证了 `--dry-run`）
   ```powershell
   python scripts/download_qwen4.py --dry-run
   python scripts/download_qwen4.py --endpoint hf-mirror
   ```
-- æ¨¡åž‹æ¸…å•ï¼š[`deploy/model/model_manifest.json`](deploy/model/model_manifest.json)
-- ä¸‹è½½æ–‡æ¡£ï¼š[`docs/06_model_download.md`](docs/06_model_download.md)
-- vLLM éƒ¨ç½²åŒ…ï¼š[`deploy/vllm/`](deploy/vllm/)ï¼ˆDocker Compose / serve è„šæœ¬ / healthcheck / systemd / nginx ç¤ºä¾‹ï¼‰
-- äº‘ GPU æ‰‹å†Œï¼š[`docs/07_cloud_gpu.md`](docs/07_cloud_gpu.md)
+- 模型清单：[`deploy/model/model_manifest.json`](deploy/model/model_manifest.json)
+- 下载文档：[`docs/06_model_download.md`](docs/06_model_download.md)
+- vLLM 部署包：[`deploy/vllm/`](deploy/vllm/)（Docker Compose / serve 脚本 / healthcheck / systemd / nginx 示例）
+- 云 GPU 手册：[`docs/07_cloud_gpu.md`](docs/07_cloud_gpu.md)
 
-## å…±äº«å¥‘çº¦ï¼ˆT1ï¼Œå­—æ®µåä¸å¯æ”¹ï¼‰
+## 共享契约（T1，字段名不可改）
 
-- `fp.core.labels.LABELS` â€” 13 ç±»çŠ¶æ€ï¼š`rest` + 12 ç§è¡¨æƒ…ï¼ˆgentle/big smile åˆ†å¼€ï¼‰ã€‚
-- `fp.core.models` â€” `VideoMeta`ã€`QcReport`ã€`Segment`ã€`Measurement`ã€`Evidence`ã€
-  `ItemScore`ã€`ScaleScore`ã€`GTComparison`ã€`CaseResult`ï¼Œå‡å¸¦ `to_dict()`ã€‚
-- `fp.core.config.AppConfig` â€” è¿è¡Œé…ç½®ï¼ˆ`vlm_mode="mock"` é»˜è®¤ï¼‰ã€‚
-- `fp.core.jsonio` â€” `dump_json(obj, path)` / `load_json(path)`ï¼Œæ”¯æŒåµŒå¥— dataclass ä¸Ž `Path`ã€‚
+- `fp.core.labels.LABELS` — 13 类状态：`rest` + 12 种表情（gentle/big smile 分开）。
+- `fp.core.models` — `VideoMeta`、`QcReport`、`Segment`、`Measurement`、`Evidence`、
+  `ItemScore`、`ScaleScore`、`GTComparison`、`CaseResult`，均带 `to_dict()`。
+- `fp.core.config.AppConfig` — 运行配置（`vlm_mode="mock"` 默认）。
+- `fp.core.jsonio` — `dump_json(obj, path)` / `load_json(path)`，支持嵌套 dataclass 与 `Path`。
 
-## è¯´æ˜Ž
+## 说明
 
-ç ”ç©¶ç”¨é€”ï¼ˆresearch use onlyï¼‰ï¼Œä¸å®£ç§°è¯Šæ–­ç»“è®ºï¼›å½“å‰åªæœ‰å•è¯„åˆ†è€… GT ä¸Žå°‘é‡è§†é¢‘ï¼Œ
-åªåš smoke test å’Œé€é¡¹æè¿°ï¼Œä¸è®¡ç®—ç»Ÿè®¡æŒ‡æ ‡ã€‚
+研究用途（research use only），不宣称诊断结论；当前只有单评分者 GT 与少量视频，
+只做 smoke test 和逐项描述，不计算统计指标。

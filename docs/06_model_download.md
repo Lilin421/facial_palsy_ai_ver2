@@ -1,38 +1,38 @@
-﻿# Qwen4-35B-A3B æ¨¡åž‹ä¸‹è½½ä¸Žéƒ¨ç½²å‡†å¤‡ï¼ˆT8ï¼‰
+# Qwen4-35B-A3B 模型下载与部署准备（T8）
 
-**çŠ¶æ€**ï¼šè„šæœ¬/æ¸…å•/æ–‡æ¡£å·²å°±ç»ªï¼›**å°šæœªä¸‹è½½ä»»ä½•æƒé‡**ã€‚
-**é€‚ç”¨**ï¼šP0 smoke test çš„è‡ªæ‰˜ç®¡ vLLMï¼ˆ`--vlm openai_compat`ï¼‰ï¼›mock æ¨¡å¼ä¸éœ€è¦æœ¬æ–‡ä»¶ã€‚
+**状态**：脚本/清单/文档已就绪；**尚未下载任何权重**。
+**适用**：P0 smoke test 的自托管 vLLM（`--vlm openai_compat`）；mock 模式不需要本文件。
 
-> **å½“å‰è¿™å° Windows æœºå™¨æ²¡æœ‰å¤–ç½‘ï¼Œä¹Ÿæ²¡æœ‰ NVIDIA GPU**ï¼šHF / HF-mirror / ModelScope éƒ½è¿žä¸ä¸Šã€‚
-> å› æ­¤æœ¬ä»»åŠ¡çš„äº¤ä»˜ç‰©æ˜¯ **å¯ç§»æ¤çš„ä¸‹è½½è„šæœ¬ + æ¨¡åž‹æ¸…å• + æ“ä½œæ–‡æ¡£**ï¼Œå®žé™…ä¸‹è½½åœ¨**æœ‰ç½‘ç»œçš„
-> Linux äº‘ GPU**ï¼ˆæŽ¨èï¼‰æˆ–ä¸€å°æœ‰ç½‘ã€æœ‰è¶³å¤Ÿç£ç›˜çš„æœºå™¨ä¸Šæ‰§è¡Œã€‚æœ¬æ–‡æ¡£é‡Œæ‰€æœ‰ä½“ç§¯éƒ½æ˜¯**ä¼°ç®—**ï¼Œ
-> ä¸æ˜¯å®žæµ‹å€¼ã€‚
+> **当前这台 Windows 机器没有外网，也没有 NVIDIA GPU**：HF / HF-mirror / ModelScope 都连不上。
+> 因此本任务的交付物是 **可移植的下载脚本 + 模型清单 + 操作文档**，实际下载在**有网络的
+> Linux 云 GPU**（推荐）或一台有网、有足够磁盘的机器上执行。本文档里所有体积都是**估算**，
+> 不是实测值。
 
 ---
 
-## 1. äº¤ä»˜ç‰©ä¸ŽèŒè´£
+## 1. 交付物与职责
 
-| æ–‡ä»¶ | ä½œç”¨ |
+| 文件 | 作用 |
 |---|---|
-| `scripts/download_qwen4.py` | å°è£… `huggingface_hub.snapshot_download`ï¼šå‚æ•°è§£æžã€`--dry-run`ã€ç£ç›˜æ£€æŸ¥ã€endpoint è®¾ç½®ã€ä¸‹è½½åŽæ ¡éªŒ |
-| `deploy/model/model_manifest.json` | å”¯ä¸€äº‹å®žæ¥æºï¼šrepoã€licenseã€BF16/FP8/4-bit ä½“ç§¯ä¼°ç®—ã€æœ€å° GPU å»ºè®®ã€å¿…éœ€æ–‡ä»¶ã€æ ¡éªŒæ–¹å¼ |
-| `tests/test_model_download.py` | 47 ä¸ª `unittest` ç”¨ä¾‹ï¼Œ**ä¸è”ç½‘**ï¼Œè¦†ç›– dry-run / å‚æ•° / ç£ç›˜ / manifest / å‡ hub ä¸‹è½½è·¯å¾„ |
-| `docs/06_model_download.md` | æœ¬æ–‡æ¡£ |
+| `scripts/download_qwen4.py` | 封装 `huggingface_hub.snapshot_download`：参数解析、`--dry-run`、磁盘检查、endpoint 设置、下载后校验 |
+| `deploy/model/model_manifest.json` | 唯一事实来源：repo、license、BF16/FP8/4-bit 体积估算、最小 GPU 建议、必需文件、校验方式 |
+| `tests/test_model_download.py` | 47 个 `unittest` 用例，**不联网**，覆盖 dry-run / 参数 / 磁盘 / manifest / 假 hub 下载路径 |
+| `docs/06_model_download.md` | 本文档 |
 
-è„šæœ¬**ä¸æŽ¥å—ä¹Ÿä¸è®°å½• token**ï¼šè®¤è¯èµ° `hf auth login` ç¼“å­˜æˆ– `HF_TOKEN` çŽ¯å¢ƒå˜é‡ï¼Œ
-è„šæœ¬é‡Œæ²¡æœ‰ token å­—æ®µï¼Œä¹Ÿä¸ä¼šæŠŠå®ƒå†™è¿›æ—¥å¿—æˆ–æ–‡ä»¶ã€‚
+脚本**不接受也不记录 token**：认证走 `hf auth login` 缓存或 `HF_TOKEN` 环境变量，
+脚本里没有 token 字段，也不会把它写进日志或文件。
 
 ---
 
-## 2. å¿«é€Ÿå¼€å§‹ï¼ˆä»»ä½•æœºå™¨éƒ½èƒ½è·‘ï¼Œä¸è”ç½‘ï¼‰
+## 2. 快速开始（任何机器都能跑，不联网）
 
-åœ¨ä»“åº“æ ¹ç›®å½•ï¼š
+在仓库根目录：
 
 ```powershell
 python scripts/download_qwen4.py --dry-run
 ```
 
-æœ¬æœºå®žæµ‹è¾“å‡ºï¼ˆèŠ‚é€‰ï¼Œ2026-12-08ï¼ŒWindows / æ—  GPU / æ— å¤–ç½‘ï¼‰ï¼š
+本机实测输出（节选，2026-12-08，Windows / 无 GPU / 无外网）：
 
 ```text
 ========================================================================
@@ -40,7 +40,7 @@ Qwen4 model download - DRY RUN (no network, nothing is downloaded)
 ========================================================================
   repo          : Qwen/Qwen4-35B-A3B
   revision      : <default branch> (pin a commit sha for reproducibility)
-  local dir     : C:\Users\<user>\Desktop\å®žä¹ \facial_palsy\models\Qwen4-35B-A3B
+  local dir     : C:\Users\<user>\Desktop\实习\facial_palsy\models\Qwen4-35B-A3B
   endpoint      : <unset> -> https://huggingface.co
   max workers   : 8
   manifest      : ...\deploy\model\model_manifest.json
@@ -69,82 +69,82 @@ Qwen4 model download - DRY RUN (no network, nothing is downloaded)
   dry run OK (exit 0). No network access was attempted.
 ```
 
-`--dry-run` çš„è¡Œä¸ºçº¦å®šï¼š
+`--dry-run` 的行为约定：
 
-- **ä¸è”ç½‘ã€ä¸ import `huggingface_hub`**ï¼ˆæ‰€ä»¥ç¦»çº¿æœºå™¨æ²¡è£…è¿™ä¸ªåŒ…ä¹Ÿèƒ½è·‘ï¼‰ï¼›
-- **ä¸åˆ›å»ºç›®æ ‡ç›®å½•**ï¼›
-- æ‰“å° repo / ç›®æ ‡ç›®å½• / é¢„è®¡å¤§å°ï¼ˆä»Ž manifest è¯»å–ï¼‰/ å½“å‰å¯ç”¨ç©ºé—´ / å°†æ‰§è¡Œçš„å‘½ä»¤ï¼›
-- ç£ç›˜ä¸å¤Ÿæ—¶åªæ‰“å° `FAIL` å’Œ `NOTE`ï¼Œä»ç„¶ **exit 0**ï¼ˆå› ä¸ºçœŸå®žä¸‹è½½è¿˜æ²¡å‘ç”Ÿï¼‰ã€‚
+- **不联网、不 import `huggingface_hub`**（所以离线机器没装这个包也能跑）；
+- **不创建目标目录**；
+- 打印 repo / 目标目录 / 预计大小（从 manifest 读取）/ 当前可用空间 / 将执行的命令；
+- 磁盘不够时只打印 `FAIL` 和 `NOTE`，仍然 **exit 0**（因为真实下载还没发生）。
 
-é€€å‡ºç çº¦å®šï¼š
+退出码约定：
 
-| é€€å‡ºç  | å«ä¹‰ |
+| 退出码 | 含义 |
 |---|---|
-| 0 | æˆåŠŸï¼ˆdry-run æˆ–çœŸå®žä¸‹è½½ + æ ¡éªŒé€šè¿‡ï¼‰ |
-| 1 | ä¸‹è½½å¤±è´¥æˆ–ä¸‹è½½åŽæ ¡éªŒç¼ºå¿…éœ€æ–‡ä»¶ï¼ˆstderr æœ‰ä¸‹ä¸€æ­¥æç¤ºï¼‰ |
-| 2 | ç”¨æ³•/manifest é”™è¯¯ï¼ˆmanifest ä¸å­˜åœ¨ã€JSON åã€repo ä¸åœ¨æ¸…å•é‡Œï¼‰ |
-| 3 | ç£ç›˜ç©ºé—´ä¸è¶³ï¼Œ**æœªå¼€å§‹ä¸‹è½½** |
-| 130 | Ctrl-C ä¸­æ–­ï¼ˆé‡è·‘åŒä¸€å‘½ä»¤å³å¯æ–­ç‚¹ç»­ä¼ ï¼‰ |
+| 0 | 成功（dry-run 或真实下载 + 校验通过） |
+| 1 | 下载失败或下载后校验缺必需文件（stderr 有下一步提示） |
+| 2 | 用法/manifest 错误（manifest 不存在、JSON 坏、repo 不在清单里） |
+| 3 | 磁盘空间不足，**未开始下载** |
+| 130 | Ctrl-C 中断（重跑同一命令即可断点续传） |
 
-æµ‹è¯•ï¼š
+测试：
 
 ```powershell
 python -m unittest discover -s tests -p "test_model_download.py" -v
-# Ran 47 tests ... OKï¼ˆæœ¬æœºå®žæµ‹ï¼‰
+# Ran 47 tests ... OK（本机实测）
 ```
 
 ---
 
-## 3. Linux äº‘ GPU æŽ¨èæµç¨‹
+## 3. Linux 云 GPU 推荐流程
 
-### 3.1 é€‰æœºå™¨ä¸Žç£ç›˜
+### 3.1 选机器与磁盘
 
-- **BF16** éœ€è¦ ~70â€“80 GB æƒé‡ + ä½™é‡ â†’ è‡³å°‘ **200 GB** æ•°æ®ç›˜ï¼›ç”¨ `--local-dir` æŒ‡åˆ°æ•°æ®ç›˜ï¼Œ
-  ä¸è¦ç”¨ç³»ç»Ÿç›˜ã€‚
-- **FP8** ~35â€“40 GB â†’ 100 GB ç›˜å¤Ÿã€‚
-- æ•°æ®ç›˜æ–‡ä»¶ç³»ç»Ÿç”¨ ext4/xfs å³å¯ï¼›**ä¸è¦**æŠŠæƒé‡æ”¾ `/tmp`ï¼ˆå¾ˆå¤šäº‘ä¸»æœº `/tmp` æ˜¯å†…å­˜ç›˜æˆ–å°åˆ†åŒºï¼‰ã€‚
-- ç›®å½•å»ºè®®ï¼š`/data/models/Qwen4-35B-A3B`ï¼ˆç‹¬ç«‹äºŽä»£ç ä»“åº“ï¼‰ã€‚
+- **BF16** 需要 ~70–80 GB 权重 + 余量 → 至少 **200 GB** 数据盘；用 `--local-dir` 指到数据盘，
+  不要用系统盘。
+- **FP8** ~35–40 GB → 100 GB 盘够。
+- 数据盘文件系统用 ext4/xfs 即可；**不要**把权重放 `/tmp`（很多云主机 `/tmp` 是内存盘或小分区）。
+- 目录建议：`/data/models/Qwen4-35B-A3B`（独立于代码仓库）。
 
-### 3.2 å®‰è£…ä¾èµ–
+### 3.2 安装依赖
 
 ```bash
 python -m pip install "huggingface_hub>=0.26"
-# å¯é€‰ï¼šå¤šçº¿ç¨‹åŠ é€Ÿï¼ˆä¹Ÿéœ€è¦ C åº“æ”¯æŒï¼‰
+# 可选：多线程加速（也需要 C 库支持）
 # python -m pip install hf_xfer
 ```
 
-### 3.3 è®¤è¯ï¼ˆç»ä¸æŠŠ token å†™è¿›è„šæœ¬ï¼‰
+### 3.3 认证（绝不把 token 写进脚本）
 
 ```bash
-# æ–¹å¼ Aï¼šäº¤äº’ç™»å½•ï¼Œå‡­æ®ç¼“å­˜åœ¨ ~/.cache/huggingface
+# 方式 A：交互登录，凭据缓存在 ~/.cache/huggingface
 hf auth login
 
-# æ–¹å¼ Bï¼šçŽ¯å¢ƒå˜é‡ï¼ˆCI / ä¸´æ—¶æœºå™¨ï¼‰
-export HF_TOKEN=hf_xxx    # åªæ”¾åœ¨ shell ä¼šè¯é‡Œï¼Œä¸è¦ echoã€ä¸è¦è¿› git
+# 方式 B：环境变量（CI / 临时机器）
+export HF_TOKEN=hf_xxx    # 只放在 shell 会话里，不要 echo、不要进 git
 ```
 
-> `Qwen/Qwen4-35B-A3B` æ˜¯ Apache-2.0 å¼€æ”¾æƒé‡ï¼Œé€šå¸¸ä¸éœ€è¦å®¡æ‰¹ï¼›å¦‚æžœæ¢æˆ gated repoï¼Œ
-> éœ€è¦å…ˆç”¨åŒä¸€è´¦å·åœ¨æ¨¡åž‹é¡µæŽ¥å— licenseï¼Œå¦åˆ™ä¼š 403ã€‚
+> `Qwen/Qwen4-35B-A3B` 是 Apache-2.0 开放权重，通常不需要审批；如果换成 gated repo，
+> 需要先用同一账号在模型页接受 license，否则会 403。
 
-### 3.4 é€‰é•œåƒï¼ˆå¤–ç½‘æ…¢/è¢«å¢™æ—¶ï¼‰
+### 3.4 选镜像（外网慢/被墙时）
 
-è„šæœ¬çš„ `--endpoint` ä¼š**åœ¨è°ƒç”¨ `snapshot_download` å‰**è®¾ç½® `HF_ENDPOINT`ï¼Œ
-ä¹Ÿå¯ä»¥æ‰‹åŠ¨ exportï¼š
+脚本的 `--endpoint` 会**在调用 `snapshot_download` 前**设置 `HF_ENDPOINT`，
+也可以手动 export：
 
 ```bash
 export HF_ENDPOINT=https://hf-mirror.com
 ```
 
-| `--endpoint` å–å€¼ | å®žé™… URL |
+| `--endpoint` 取值 | 实际 URL |
 |---|---|
 | `huggingface` | `https://huggingface.co` |
 | `hf-mirror` | `https://hf-mirror.com` |
-| ä»»æ„ URL | åŽŸæ ·ä½¿ç”¨ï¼ˆè‡ªå»ºé•œåƒ/ä¼ä¸šä»£ç†ï¼‰ |
+| 任意 URL | 原样使用（自建镜像/企业代理） |
 
-æ³¨æ„ ModelScope ä¸æ˜¯å…¼å®¹çš„ HF endpointï¼Œä¸èƒ½ç›´æŽ¥ç”¨ `HF_ENDPOINT` æŒ‡è¿‡åŽ»ï¼›
-å®žåœ¨åªèƒ½èµ° ModelScope æ—¶ï¼Œç”¨ ModelScope è‡ªå·±çš„ SDK ä¸‹è½½åŽå†æŠŠç›®å½•äº¤ç»™ vLLMã€‚
+注意 ModelScope 不是兼容的 HF endpoint，不能直接用 `HF_ENDPOINT` 指过去；
+实在只能走 ModelScope 时，用 ModelScope 自己的 SDK 下载后再把目录交给 vLLM。
 
-### 3.5 å…ˆ dry-runï¼Œå†çœŸè·‘
+### 3.5 先 dry-run，再真跑
 
 ```bash
 cd /path/to/facial_palsy
@@ -152,9 +152,9 @@ python scripts/download_qwen4.py --dry-run \
   --local-dir /data/models/Qwen4-35B-A3B \
   --endpoint hf-mirror
 
-# æ²¡é—®é¢˜å†çœŸè·‘ï¼ˆå…ˆå¼€ tmuxï¼Œé¿å… SSH æ–­å¼€ä¸­æ–­ä¸‹è½½ï¼‰
+# 没问题再真跑（先开 tmux，避免 SSH 断开中断下载）
 tmux new -s qwen4
-# â€”â€” åœ¨ tmux ä¼šè¯é‡Œæ‰§è¡Œä¸‹é¢è¿™æ¡ â€”â€”
+# —— 在 tmux 会话里执行下面这条 ——
 
 python scripts/download_qwen4.py \
   --repo Qwen/Qwen4-35B-A3B \
@@ -164,35 +164,35 @@ python scripts/download_qwen4.py \
   --max-workers 8
 ```
 
-`--revision` å»ºè®®é’‰ä¸€ä¸ª commit shaï¼ˆå¯å¤çŽ°ï¼›é¡¹ç›®è¦æ±‚è®°å½•æ¨¡åž‹ç‰ˆæœ¬ï¼‰ã€‚
-`--include` é»˜è®¤å– manifest çš„ `download_include`ï¼Œå³ï¼š
-`config.json`ã€`generation_config.json`ã€`tokenizer*`ã€`chat_template.jinja`ã€
-`preprocessor_config.json`ã€`video_preprocessor_config.json`ã€`*.safetensors`ã€
-`*.safetensors.index.json`ã€‚
+`--revision` 建议钉一个 commit sha（可复现；项目要求记录模型版本）。
+`--include` 默认取 manifest 的 `download_include`，即：
+`config.json`、`generation_config.json`、`tokenizer*`、`chat_template.jinja`、
+`preprocessor_config.json`、`video_preprocessor_config.json`、`*.safetensors`、
+`*.safetensors.index.json`。
 
-> å¦‚æžœ manifest é‡Œçš„æ–‡ä»¶åå’ŒçœŸå®ž repo ä¸ä¸€è‡´ï¼ŒçœŸè·‘çš„ stderr ä¼šåˆ—å‡º
-> `missing required` / `missing optional`ï¼›æŒ‰çœŸå®žæ–‡ä»¶åˆ—è¡¨ä¿®ä¸€æ¬¡ manifest å³å¯ï¼ˆè§ç¬¬ 7 èŠ‚ï¼‰ã€‚
+> 如果 manifest 里的文件名和真实 repo 不一致，真跑的 stderr 会列出
+> `missing required` / `missing optional`；按真实文件列表修一次 manifest 即可（见第 7 节）。
 
-### 3.6 æ–­ç‚¹ç»­ä¼ 
+### 3.6 断点续传
 
-`huggingface_hub` çš„æœºåˆ¶ï¼šæœªå®Œæˆçš„æ–‡ä»¶ä¿ç•™ä¸º `*.incomplete`ï¼Œé‡è·‘åŒä¸€æ¡å‘½ä»¤ä¼šä»Žæ–­ç‚¹ç»§ç»­ã€‚
-æ‰€ä»¥ï¼š
+`huggingface_hub` 的机制：未完成的文件保留为 `*.incomplete`，重跑同一条命令会从断点继续。
+所以：
 
-- ç½‘ç»œæ–­äº† **ç›´æŽ¥é‡è·‘åŒä¸€æ¡å‘½ä»¤**ï¼Œä¸è¦åˆ ç›®å½•ï¼›
-- æƒ³æ ¡éªŒâ€œæœ‰æ²¡æœ‰ä¸‹å®Œâ€ï¼Œçœ‹ä¸‹è½½ç»“æŸæ—¶çš„ `downloaded files` / `total size` / `verification : OK`ï¼›
-- åªæœ‰ç¡®å®šå¿«ç…§åäº†æ‰ `rm -rf` ç›®æ ‡ç›®å½•é‡æ¥ã€‚
+- 网络断了 **直接重跑同一条命令**，不要删目录；
+- 想校验“有没有下完”，看下载结束时的 `downloaded files` / `total size` / `verification : OK`；
+- 只有确定快照坏了才 `rm -rf` 目标目录重来。
 
-### 3.7 ä¸‹è½½åŽæ ¡éªŒ
+### 3.7 下载后校验
 
-è„šæœ¬å·²ç»è‡ªåŠ¨æ£€æŸ¥å¿…éœ€æ–‡ä»¶ï¼ˆ`config.json` / `generation_config.json` / `tokenizer*` /
-`*.safetensors.index.json`ï¼‰ã€‚å†è¡¥äººå·¥æ£€æŸ¥ï¼š
+脚本已经自动检查必需文件（`config.json` / `generation_config.json` / `tokenizer*` /
+`*.safetensors.index.json`）。再补人工检查：
 
 ```bash
 cd /data/models/Qwen4-35B-A3B
 ls -lh
 du -sh .
 
-# 1) index é‡Œåˆ—å‡ºçš„æ¯ä¸ª shard éƒ½è¦å­˜åœ¨
+# 1) index 里列出的每个 shard 都要存在
 python - <<'PY'
 import json, pathlib
 d = pathlib.Path(".")
@@ -203,7 +203,7 @@ for idx in d.glob("*.safetensors.index.json"):
     print(idx.name, "shards:", len(shards), "missing:", missing)
 PY
 
-# 2) config / tokenizer / generation_config æ˜¯åˆæ³• JSON
+# 2) config / tokenizer / generation_config 是合法 JSON
 python - <<'PY'
 import json, pathlib
 for name in ("config.json", "generation_config.json", "tokenizer_config.json", "tokenizer.json"):
@@ -213,15 +213,15 @@ for name in ("config.json", "generation_config.json", "tokenizer_config.json", "
         json.loads(p.read_text())
 PY
 
-# 3) è®°å½• sha256ï¼ˆå†™å›ž manifest / lockfileï¼‰
+# 3) 记录 sha256（写回 manifest / lockfile）
 sha256sum config.json tokenizer_config.json *.safetensors.index.json
 ```
 
-`safetensors` æ–‡ä»¶æœ¬èº«çš„å®Œæ•´æ€§ï¼š`huggingface_hub` ä¸‹è½½ LFS æ–‡ä»¶æ—¶æŒ‰ repo çš„ sha256 æ ¡éªŒï¼›
-å¦‚éœ€äºŒæ¬¡ç¡®è®¤ï¼Œç”¨ `safetensors` åº“çš„ `safe_open` é€ä¸ªæ‰“å¼€ï¼Œæˆ–å¯¹æ¯” `sha256sum` ä¸Ž
-HF API è¿”å›žçš„ `lfs.oid`ã€‚
+`safetensors` 文件本身的完整性：`huggingface_hub` 下载 LFS 文件时按 repo 的 sha256 校验；
+如需二次确认，用 `safetensors` 库的 `safe_open` 逐个打开，或对比 `sha256sum` 与
+HF API 返回的 `lfs.oid`。
 
-### 3.8 äº¤ç»™ vLLMï¼ˆç¤ºä¾‹ï¼Œå‚æ•°ä»¥å®žé™… vLLM ç‰ˆæœ¬ä¸ºå‡†ï¼‰
+### 3.8 交给 vLLM（示例，参数以实际 vLLM 版本为准）
 
 ```bash
 vllm serve /data/models/Qwen4-35B-A3B \
@@ -231,123 +231,123 @@ vllm serve /data/models/Qwen4-35B-A3B \
   --limit-mm-per-prompt '{"video": 1, "image": 4}'
 ```
 
-- 1M context æ˜¯æ¨¡åž‹ä¸Šé™ï¼Œ**ä¸æ˜¯**éƒ¨ç½²å»ºè®®ï¼›è§†é¢‘ KV cache å¾ˆåƒæ˜¾å­˜ï¼Œå…ˆä»Ž 32k å·¦å³èµ·è°ƒï¼›
-- æœåŠ¡èµ·æ¥åŽï¼ŒæŠŠ `src/fp/core/config.py` çš„ `vlm_mode` æ”¹æˆ `openai_compat`ã€
-  `vlm_base_url` æŒ‡åˆ° `http://<host>:8000/v1`ã€`vlm_model` ç”¨ `--served-model-name` çš„å€¼ã€‚
-- é¡¹ç›®æ–‡æ¡£è¦æ±‚è®°å½•ï¼šæ¨¡åž‹ IDã€é‡åŒ–æ–¹å¼ã€prompt ç‰ˆæœ¬ã€æŽ¨ç†å‚æ•°ï¼ˆFR-09ï¼‰ã€‚
+- 1M context 是模型上限，**不是**部署建议；视频 KV cache 很吃显存，先从 32k 左右起调；
+- 服务起来后，把 `src/fp/core/config.py` 的 `vlm_mode` 改成 `openai_compat`、
+  `vlm_base_url` 指到 `http://<host>:8000/v1`、`vlm_model` 用 `--served-model-name` 的值。
+- 项目文档要求记录：模型 ID、量化方式、prompt 版本、推理参数（FR-09）。
 
 ---
 
-## 4. Windows æœ¬åœ°æµç¨‹ï¼ˆæœ‰ç½‘ã€æœ‰ç£ç›˜çš„æœºå™¨ï¼‰
+## 4. Windows 本地流程（有网、有磁盘的机器）
 
-**ä¸å»ºè®®**æŠŠ 70 GB+ çš„æƒé‡æ”¾ C ç›˜ï¼ˆç³»ç»Ÿç›˜ï¼‰ï¼Œä¹Ÿä¸å»ºè®®æ”¾åœ¨ OneDrive / åŒæ­¥ç›®å½•é‡Œã€‚
-æŽ¨è D: æˆ–å¤–æŽ¥ NVMe æ•°æ®ç›˜ï¼š`D:\models\Qwen4-35B-A3B`ã€‚
+**不建议**把 70 GB+ 的权重放 C 盘（系统盘），也不建议放在 OneDrive / 同步目录里。
+推荐 D: 或外接 NVMe 数据盘：`D:\models\Qwen4-35B-A3B`。
 
 ```powershell
-# 1) è£…ä¾èµ–ï¼ˆæœ‰ç½‘ï¼‰
+# 1) 装依赖（有网）
 py -m pip install "huggingface_hub>=0.26"
 
-# 2) è®¤è¯
+# 2) 认证
 hf auth login
 
-# 3) é•œåƒï¼ˆå¯é€‰ï¼‰
+# 3) 镜像（可选）
 $env:HF_ENDPOINT = "https://hf-mirror.com"
 
-# 4) å…ˆ dry-run çœ‹ç©ºé—´ï¼Œå†çœŸè·‘
+# 4) 先 dry-run 看空间，再真跑
 python scripts/download_qwen4.py --dry-run --local-dir "D:\models\Qwen4-35B-A3B"
 python scripts/download_qwen4.py --local-dir "D:\models\Qwen4-35B-A3B" `
   --revision <commit_sha>
 ```
 
-Windows æ³¨æ„ç‚¹ï¼š
+Windows 注意点：
 
-1. **ç©ºé—´**ï¼šBF16 è‡³å°‘ç•™ 200 GBï¼›FP8 è‡³å°‘ 100 GBã€‚å¯ç”¨ `Get-PSDrive D` çœ‹å‰©ä½™ç©ºé—´
-   ï¼ˆdry-run ä¼šè‡ªåŠ¨æ£€æŸ¥ç›®æ ‡ç›˜ï¼‰ã€‚
-2. **é•¿è·¯å¾„**ï¼š`*.safetensors` æ–‡ä»¶åä¸é•¿ï¼Œä½†ç¼“å­˜è·¯å¾„å¯èƒ½è¶… 260 å­—ç¬¦ã€‚å»ºè®®å¼€å¯é•¿è·¯å¾„æ”¯æŒ
-   ï¼ˆç®¡ç†å‘˜ PowerShellï¼‰ï¼š
+1. **空间**：BF16 至少留 200 GB；FP8 至少 100 GB。可用 `Get-PSDrive D` 看剩余空间
+   （dry-run 会自动检查目标盘）。
+2. **长路径**：`*.safetensors` 文件名不长，但缓存路径可能超 260 字符。建议开启长路径支持
+   （管理员 PowerShell）：
    ```powershell
    Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' `
      -Name LongPathsEnabled -Value 1
    ```
-3. **æ€æ¯’/Defender**ï¼šå‡ å GB çš„å¤šçº¿ç¨‹å†™å…¥å®¹æ˜“è¢«å®žæ—¶æ‰«ææ‹–æ…¢ï¼Œå¯æŠŠç›®æ ‡ç›®å½•åŠ å…¥æŽ’é™¤é¡¹ã€‚
-4. **C ç›˜ç¼“å­˜**ï¼š`huggingface_hub` å¦æœ‰ä¸€ä»½ç¼“å­˜ï¼ˆé»˜è®¤ `%USERPROFILE%\.cache\huggingface`ï¼‰ã€‚
-   ç”¨ `--local-dir` æ—¶æƒé‡è½åœ¨ç›®æ ‡ç›®å½•ï¼Œä½†ç¼“å­˜å…ƒæ•°æ®ä»åœ¨ C ç›˜ï¼›å¦‚æžœ C ç›˜ç´§å¼ ï¼Œè®¾
-   `$env:HF_HOME = "D:\hf-cache"`ã€‚
-5. ä¸‹è½½ä¸­æ–­åŒæ ·ç›´æŽ¥é‡è·‘å‘½ä»¤å³å¯ç»­ä¼ ã€‚
-6. æœ¬æœºï¼ˆæ—  GPUï¼‰**å¯ä»¥ä¸‹è½½ï¼Œä½†ä¸èƒ½æŽ¨ç†**ï¼›æŽ¨ç†è¦åŽ»äº‘ GPU æˆ–ç”¨ mockã€‚
+3. **杀毒/Defender**：几十 GB 的多线程写入容易被实时扫描拖慢，可把目标目录加入排除项。
+4. **C 盘缓存**：`huggingface_hub` 另有一份缓存（默认 `%USERPROFILE%\.cache\huggingface`）。
+   用 `--local-dir` 时权重落在目标目录，但缓存元数据仍在 C 盘；如果 C 盘紧张，设
+   `$env:HF_HOME = "D:\hf-cache"`。
+5. 下载中断同样直接重跑命令即可续传。
+6. 本机（无 GPU）**可以下载，但不能推理**；推理要去云 GPU 或用 mock。
 
 ---
 
-## 5. åªä¸‹è½½æŽ¨ç†å¿…éœ€çš„æ–‡ä»¶ï¼Œä¸è¦ `.git`
+## 5. 只下载推理必需的文件，不要 `.git`
 
-- `snapshot_download` **ä¸ä¼š**ä¸‹è½½ repo çš„ `.git`ï¼›`--include` ç™½åå•ä¹ŸæŽ’é™¤äº†
-  README / ç¤ºä¾‹å›¾ / eval è„šæœ¬ã€‚**ä¸è¦**ç”¨ `git clone` + `git lfs pull` æ‹¿æƒé‡
-  ï¼ˆæ…¢ã€åŒå€ç£ç›˜ã€å®¹æ˜“ç•™ `.git/lfs` ä¸´æ—¶æ–‡ä»¶ï¼‰ã€‚
-- æŽ¨ç†å¿…éœ€ï¼š`config.json`ã€`generation_config.json`ã€tokenizer ç›¸å…³æ–‡ä»¶ã€
-  `preprocessor_config.json` / `video_preprocessor_config.json`ï¼ˆè§†é¢‘è¾“å…¥ç”¨ï¼‰ã€
-  `*.safetensors` + `*.safetensors.index.json`ã€‚
-- **ä¸è¦æäº¤æƒé‡**ï¼šæœ¬ä»“åº“ç›®å‰è¿˜æ²¡æœ‰ `.git` / `.gitignore`ï¼ˆå°šæœªåˆå§‹åŒ–ï¼‰ã€‚ä¸€æ—¦ `git init`ï¼Œ
-  ç¬¬ä¸€ä»¶äº‹æ˜¯åŠ ï¼š
+- `snapshot_download` **不会**下载 repo 的 `.git`；`--include` 白名单也排除了
+  README / 示例图 / eval 脚本。**不要**用 `git clone` + `git lfs pull` 拿权重
+  （慢、双倍磁盘、容易留 `.git/lfs` 临时文件）。
+- 推理必需：`config.json`、`generation_config.json`、tokenizer 相关文件、
+  `preprocessor_config.json` / `video_preprocessor_config.json`（视频输入用）、
+  `*.safetensors` + `*.safetensors.index.json`。
+- **不要提交权重**：本仓库目前还没有 `.git` / `.gitignore`（尚未初始化）。一旦 `git init`，
+  第一件事是加：
   ```text
   models/
   *.safetensors
   *.incomplete
   ```
-  æƒé‡åªæ”¾æ•°æ®ç›˜ï¼Œmanifest æ‰æ˜¯è¿›ä»“åº“çš„ä¸œè¥¿ã€‚
+  权重只放数据盘，manifest 才是进仓库的东西。
 
 ---
 
-## 6. ç²¾åº¦é€‰æ‹©ï¼šBF16 / FP8 / 4-bit
+## 6. 精度选择：BF16 / FP8 / 4-bit
 
-| å˜ä½“ | repo | ä¼°ç®—ä½“ç§¯ | æœ€å° GPUï¼ˆä¼°ç®—ï¼‰ | è¯´æ˜Ž |
+| 变体 | repo | 估算体积 | 最小 GPU（估算） | 说明 |
 |---|---|---|---|---|
-| BF16 | `Qwen/Qwen4-35B-A3B` | ~70â€“80 GB | 80 GBï¼ˆH100/A100ï¼‰ | ç²¾åº¦åŸºå‡†ï¼›å•å¡åç´§ï¼Œé•¿è§†é¢‘è¦ tensor parallel |
-| FP8 | `Qwen/Qwen4-35B-A3B-FP8` | ~35â€“40 GB | 48 GBï¼ˆ80 GB æ›´ç¨³ï¼‰ | éœ€è¦ Hopper/Ada ç±» FP8 æ”¯æŒ |
-| 4-bit | æ— ç¡®è®¤çš„å…¬å¼€ repoï¼ˆéœ€è‡ªè¡Œé‡åŒ–ï¼‰ | ~18â€“25 GB | 32 GBï¼ˆ24 GB å¾ˆç´§ï¼‰ | è´¨é‡å¯¹ä¸´åºŠè¯„åˆ†**æœªéªŒè¯**ï¼Œå¿…é¡»å’Œ BF16 åœ¨ 2 æ¡ smoke è§†é¢‘ä¸Š A/B |
+| BF16 | `Qwen/Qwen4-35B-A3B` | ~70–80 GB | 80 GB（H100/A100） | 精度基准；单卡偏紧，长视频要 tensor parallel |
+| FP8 | `Qwen/Qwen4-35B-A3B-FP8` | ~35–40 GB | 48 GB（80 GB 更稳） | 需要 Hopper/Ada 类 FP8 支持 |
+| 4-bit | 无确认的公开 repo（需自行量化） | ~18–25 GB | 32 GB（24 GB 很紧） | 质量对临床评分**未验证**，必须和 BF16 在 2 条 smoke 视频上 A/B |
 
-æ‰€æœ‰ä½“ç§¯éƒ½æ˜¯ `35B Ã— æ¯å‚æ•°å­—èŠ‚æ•° + è§†è§‰ç¼–ç å™¨/ç´¢å¼•å¼€é”€` çš„**ä¼°ç®—**ï¼Œmanifest é‡Œ
-`size_is_estimate: true`ï¼›é¦–æ¬¡çœŸå®žä¸‹è½½åŽè¯·æŠŠå®žæµ‹å€¼å†™å›žã€‚
-GPU å»ºè®®åŒæ ·æ˜¯ä¼°ç®—ï¼šè§†é¢‘è¾“å…¥æ—¶ **KV cache æ‰æ˜¯ç“¶é¢ˆ**ï¼Œå…ˆå° `max_model_len` è·‘é€šå†æ”¾å¤§ã€‚
-ï¼ˆ`03_requirements_v0.3.md` å¼•ç”¨çš„ç¬¬ä¸‰æ–¹ 4-bit 21â€“25 GB ç»„åˆä¸Žæœ¬è¡¨èŒƒå›´ä¸€è‡´ï¼Œä½†åŒæ ·æœªç»æœ¬æœºå®žæµ‹ã€‚ï¼‰
+所有体积都是 `35B × 每参数字节数 + 视觉编码器/索引开销` 的**估算**，manifest 里
+`size_is_estimate: true`；首次真实下载后请把实测值写回。
+GPU 建议同样是估算：视频输入时 **KV cache 才是瓶颈**，先小 `max_model_len` 跑通再放大。
+（`03_requirements_v0.3.md` 引用的第三方 4-bit 21–25 GB 组合与本表范围一致，但同样未经本机实测。）
 
 ---
 
-## 7. å¸¸è§é”™è¯¯
+## 7. 常见错误
 
-| çŽ°è±¡ | åŽŸå›  / å¤„ç† |
+| 现象 | 原因 / 处理 |
 |---|---|
-| `401 Unauthorized` | æ²¡ç™»å½•ã€‚`hf auth login` æˆ–è®¾ `HF_TOKEN`ã€‚**ä¸è¦æŠŠ token å†™è¿›è„šæœ¬/å‘½ä»¤åŽ†å²** |
-| `403 Forbidden` / gated | repo éœ€è¦å…ˆæŽ¥å— licenseï¼ˆç”¨åŒä¸€è´¦å·æ‰“å¼€æ¨¡åž‹é¡µç‚¹åŒæ„ï¼‰ï¼Œæˆ– token æ— æƒé™ |
-| `No space left on device` / `Disk full` | ç£ç›˜ä¸è¶³ã€‚å…ˆ `--dry-run` çœ‹ `disk required`ï¼Œæ¢ `--local-dir` åˆ°å¤§ç›˜ï¼›è„šæœ¬åœ¨çœŸè·‘å‰å°±ä¼šæ‹¦ï¼ˆexit 3ï¼‰ |
-| `404` / `Repository Not Found` | `--repo` / `--revision` æ‹¼é”™ï¼Œæˆ–é•œåƒä¸Šæ²¡æœ‰è¿™ä¸ª repo |
-| é•œåƒç›¸å…³ SSL / è¿žæŽ¥é”™è¯¯ | ç¡®è®¤ `HF_ENDPOINT` æ­£ç¡®ï¼ˆ`hf-mirror` ä¼šå±•å¼€æˆ URLï¼‰ï¼›å…¬å¸ä»£ç†éœ€è®¾ `HTTPS_PROXY`ï¼›è¯ä¹¦é—®é¢˜å¯ `REQUESTS_CA_BUNDLE` |
-| Xet ç›¸å…³æŠ¥é”™ï¼ˆ`Xet Storage`ã€CASï¼‰ | éƒ¨åˆ†é•œåƒä¸æ”¯æŒ Xetã€‚è®¾ `HF_HUB_DISABLE_XET=1` åŽé‡è·‘ï¼ˆä¼šé€€å›žæ™®é€š HTTP ä¸‹è½½ï¼Œæ…¢ä¸€ç‚¹ï¼‰ |
-| ä¸‹è½½å¡ä½ / è¶…æ—¶ | è®¾ `HF_HUB_DOWNLOAD_TIMEOUT=60`ï¼›é‡è·‘å³ç»­ä¼ ï¼›æˆ–ç”¨ `--max-workers` è°ƒå°é¿å…è¢«é™æµ |
-| ä¸‹å®Œäº†ä½† `verification` æŠ¥ç¼ºæ–‡ä»¶ | repo å®žé™…æ–‡ä»¶åˆ—è¡¨ä¸Ž manifest ä¸ä¸€è‡´ï¼šå¯¹æ¯” repo æ–‡ä»¶é¡µï¼Œæ›´æ–° `deploy/model/model_manifest.json` çš„ `required_files` / `download_include` |
-| ä¸‹è½½åŽ vLLM æŠ¥ config é”™ | å…ˆç”¨ç¬¬ 3.7 èŠ‚è„šæœ¬æ£€æŸ¥ JSONï¼›ç¡®è®¤ä¸‹çš„æ˜¯ `safetensors` æƒé‡è€Œä¸æ˜¯ GGUF/ONNXï¼ˆ`--include` å·²æŽ’é™¤ï¼‰ |
-| ä¸­æ–‡è·¯å¾„å¯¼è‡´æŽ§åˆ¶å° `UnicodeEncodeError` | è„šæœ¬ä¼šæŠŠ stdout/stderr é‡é…ä¸º UTF-8 + `backslashreplace`ï¼Œä¸ä¼šå†å´©ï¼›åªæ˜¯è·¯å¾„æ˜¾ç¤ºå¯èƒ½å¸¦è½¬ä¹‰ |
+| `401 Unauthorized` | 没登录。`hf auth login` 或设 `HF_TOKEN`。**不要把 token 写进脚本/命令历史** |
+| `403 Forbidden` / gated | repo 需要先接受 license（用同一账号打开模型页点同意），或 token 无权限 |
+| `No space left on device` / `Disk full` | 磁盘不足。先 `--dry-run` 看 `disk required`，换 `--local-dir` 到大盘；脚本在真跑前就会拦（exit 3） |
+| `404` / `Repository Not Found` | `--repo` / `--revision` 拼错，或镜像上没有这个 repo |
+| 镜像相关 SSL / 连接错误 | 确认 `HF_ENDPOINT` 正确（`hf-mirror` 会展开成 URL）；公司代理需设 `HTTPS_PROXY`；证书问题可 `REQUESTS_CA_BUNDLE` |
+| Xet 相关报错（`Xet Storage`、CAS） | 部分镜像不支持 Xet。设 `HF_HUB_DISABLE_XET=1` 后重跑（会退回普通 HTTP 下载，慢一点） |
+| 下载卡住 / 超时 | 设 `HF_HUB_DOWNLOAD_TIMEOUT=60`；重跑即续传；或用 `--max-workers` 调小避免被限流 |
+| 下完了但 `verification` 报缺文件 | repo 实际文件列表与 manifest 不一致：对比 repo 文件页，更新 `deploy/model/model_manifest.json` 的 `required_files` / `download_include` |
+| 下载后 vLLM 报 config 错 | 先用第 3.7 节脚本检查 JSON；确认下的是 `safetensors` 权重而不是 GGUF/ONNX（`--include` 已排除） |
+| 中文路径导致控制台 `UnicodeEncodeError` | 脚本会把 stdout/stderr 重配为 UTF-8 + `backslashreplace`，不会再崩；只是路径显示可能带转义 |
 
 ---
 
-## 8. ä¸‹è½½åŽè¦å†™å›žçš„è®°å½•ï¼ˆå¯å¤çŽ°æ€§ï¼‰
+## 8. 下载后要写回的记录（可复现性）
 
-`deploy/model/model_manifest.json` é‡Œå·²é¢„ç•™ `verification.record_after_download` æ¸…å•ã€‚é¦–æ¬¡
-çœŸå®žä¸‹è½½åŽåº”è¡¥å……ï¼š
+`deploy/model/model_manifest.json` 里已预留 `verification.record_after_download` 清单。首次
+真实下载后应补充：
 
-- `repo_id`ã€`revision`ï¼ˆcommit shaï¼‰ã€variantã€**å®žæµ‹**æ€»å¤§å°ã€æ–‡ä»¶æ•°ï¼›
-- `config.json` / tokenizer / `*.safetensors.index.json` / `*.safetensors` çš„ sha256ï¼›
-- é¦–æ¬¡æˆåŠŸ serve çš„ GPU åž‹å·ã€é©±åŠ¨ã€CUDAã€vLLM ç‰ˆæœ¬ï¼›
-- æŠŠ `size_is_estimate` æ”¹æˆ `false`ï¼ˆæˆ–æ–°å¢ž `measured_size_gb` å­—æ®µï¼‰ï¼Œä¿ç•™ä¼°ç®—å€¼ä½œå‚è€ƒã€‚
+- `repo_id`、`revision`（commit sha）、variant、**实测**总大小、文件数；
+- `config.json` / tokenizer / `*.safetensors.index.json` / `*.safetensors` 的 sha256；
+- 首次成功 serve 的 GPU 型号、驱动、CUDA、vLLM 版本；
+- 把 `size_is_estimate` 改成 `false`（或新增 `measured_size_gb` 字段），保留估算值作参考。
 
-## 9. æœ¬æœºå·²å®Œæˆçš„éªŒè¯ï¼ˆæ— å¤–ç½‘ã€æ—  GPUï¼‰
+## 9. 本机已完成的验证（无外网、无 GPU）
 
 ```text
 python scripts/download_qwen4.py --dry-run
-â†’ æ‰“å°å®Œæ•´è®¡åˆ’ï¼Œexit 0ï¼›ç¡®è®¤æœªåˆ›å»º models/ ç›®å½•ã€æœª import huggingface_hub
+→ 打印完整计划，exit 0；确认未创建 models/ 目录、未 import huggingface_hub
 
 python -m unittest discover -s tests -p "test_model_download.py" -v
-â†’ Ran 47 tests ... OKï¼ˆ0.16sï¼Œå…¨ç¦»çº¿ï¼Œç”¨å‡ huggingface_hub æ¨¡å—éªŒè¯ä¸‹è½½å‚æ•°/é”™è¯¯åˆ†æ”¯ï¼‰
+→ Ran 47 tests ... OK（0.16s，全离线，用假 huggingface_hub 模块验证下载参数/错误分支）
 ```
 
-**é™åˆ¶**ï¼šçœŸå®žä¸‹è½½ã€çœŸå®žé•œåƒã€çœŸå®ž vLLM å¯åŠ¨ã€æ˜¾å­˜/è€—æ—¶/ä½“ç§¯éƒ½**æœªå®žæµ‹**ï¼›ä¸Šé¢çš„ä½“ç§¯å’Œ
-GPU å»ºè®®æ˜¯ä¼°ç®—ï¼Œç¬¬ä¸€æ¬¡äº‘ä¸Šè·‘é€šåŽæŒ‰ç¬¬ 8 èŠ‚å›žå¡«ã€‚
+**限制**：真实下载、真实镜像、真实 vLLM 启动、显存/耗时/体积都**未实测**；上面的体积和
+GPU 建议是估算，第一次云上跑通后按第 8 节回填。

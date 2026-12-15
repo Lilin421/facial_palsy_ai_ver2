@@ -1,4 +1,4 @@
-﻿# Qwen4 facial-nerve analysis report (13 confirmed clips)
+# Qwen4 facial-nerve analysis report (13 confirmed clips)
 
 **Date**: 2026-12-14  
 **Model**: `qwen4-35b-a3b` (Alibaba Model Studio; open-source model)  

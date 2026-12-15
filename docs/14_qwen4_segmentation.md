@@ -1,4 +1,4 @@
-﻿# Qwen4-35B-A3B clipping review: corrected manifest + provenance
+# Qwen4-35B-A3B clipping review: corrected manifest + provenance
 
 **Date**: 2026-12-14  
 **API**: Alibaba Cloud Model Studio, OpenAI-compatible endpoint  
