@@ -40,15 +40,21 @@ python scripts/run_workflow.py prepare --video data/video/mock_exam.mp4 --out ou
 python scripts/run_workflow.py run --video data/video/mock_exam.mp4 --auto-approve `
   --clipping-prompt agent/prompts/qwen4_clipping_v2_1_calibrated.txt
 
-python web/serve.py   # http://127.0.0.1:8080/agent-flow.html?run=mock_exam
+python web/serve.py   # http://127.0.0.1:8080/agent-flow.html?run=mock_exam_2fps
 ```
 
 - **Workflow view**: `/agent-flow.html?run=<run_id>` (stages, scores, critic, tokens/time, per-expression table).
 - **Clip review**: `/agent-review.html?run=outputs/agent/<run_id>/manifest.json`.
-- **Current demo**: `outputs/agent/mock_exam` — 13 clips, **HB I / Sunnybrook 100 /
-  Sydney 15 + synk 0**, 296,708 prompt + 9,695 completion tokens, ~94 s prepare+analyze.
-- Face-crop 448 + 4 fps clipping cut prompt tokens by ~33% (clipping) / ~28%
-  (first pass) versus the previous run; platysma stays full-frame for the neck.
+- **Current 2 fps demo**: `outputs/agent/mock_exam_2fps` — 13 clips, **HB I /
+  Sunnybrook 100 / Sydney 15 + synk 0**, 244,309 prompt + 9,339 completion tokens.
+  2 fps clipping used 30,533 prompt tokens vs 60,233 at 4 fps (−49.3%);
+  total prompt fell 17.7% (296,708 -> 244,309).
+- **Accuracy**: with the reviewer-calibrated prompt, 2 fps returned the same
+  13/13 actions and boundaries as 4 fps. A generic-prompt 2 fps control still
+  missed `raise_upper_lip` and mislabeled clips, so keep the review gate and use
+  `--clip-fps 4` for short/fast actions.
+- Face-crop 448 stays; platysma remains full-frame for the neck. Clipping defaults
+  to 2 fps now (`--clip-fps 2`).
 - Details, code map, safety, and limits:
   [`docs/18_unified_workflow.md`](docs/18_unified_workflow.md).
 - Knowledge base: [`agent/AGENT.md`](agent/AGENT.md), [`agent/skills/`](agent/skills/),

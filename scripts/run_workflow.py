@@ -163,7 +163,7 @@ def prepare(args: argparse.Namespace) -> int:
         {"commands": len(commands), "feature_frames": len(features), "landmark_frames": len(landmarks)},
     )
 
-    print("[2/4] Qwen4 low-fps clipping (audio prior + full video at 4 fps)")
+    print(f"[2/4] Qwen4 low-fps clipping (audio prior + full video at {args.clip_fps:g} fps)")
     clipping_cmd = [
         sys.executable, str(ROOT / "scripts" / "qwen4_repro_pipeline.py"),
         "--video", str(video),
@@ -338,7 +338,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--asr-model", default=os.environ.get("FP_ASR_MODEL", "tiny.en"))
     p.add_argument("--landmarker", default=str(ROOT / "face_landmarker.task"))
     p.add_argument("--clipping-prompt", default=str(DEFAULT_CLIP_PROMPT))
-    p.add_argument("--clip-fps", type=float, default=4.0)
+    p.add_argument("--clip-fps", type=float, default=2.0, help="low-fps clipping rate (2 fps default; use 4 for short/fast actions)")
     p.add_argument("--auto-approve", action="store_true", help="demo only: prepare then analyze")
     p.add_argument("--reviewer", default="auto-demo")
     p.add_argument("--workers", type=int, default=4)
@@ -362,7 +362,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--asr-model", default=os.environ.get("FP_ASR_MODEL", "tiny.en"))
     p.add_argument("--landmarker", default=str(ROOT / "face_landmarker.task"))
     p.add_argument("--clipping-prompt", default=str(DEFAULT_CLIP_PROMPT))
-    p.add_argument("--clip-fps", type=float, default=4.0)
+    p.add_argument("--clip-fps", type=float, default=2.0, help="low-fps clipping rate (2 fps default; use 4 for short/fast actions)")
     p.add_argument("--auto-approve", action="store_true", help="demo only")
     p.add_argument("--reviewer", default="auto-demo")
     p.add_argument("--workers", type=int, default=4)

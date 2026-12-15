@@ -15,7 +15,7 @@ aggregation. **Decision support only, not a diagnosis.**
 >
 > **Key caveat:** all left/right labels are **image-side** (viewer's left/right);
 > camera mirroring was not verified, so anatomical side is not asserted. There is
-> an unresolved laterality conflict (see Â§5).
+> an unresolved laterality conflict (see §5).
 
 ---
 
@@ -23,9 +23,9 @@ aggregation. **Decision support only, not a diagnosis.**
 
 | Scale | Result | Confidence | Notes |
 |---|---:|---|---|
-| **Houseâ€“Brackmann** | **III** | moderate | project rule table `aggregate-p1@1`; not a validated HB algorithm |
-| **Sunnybrook** | **78** | moderate | VM 80 âˆ’ RS 0 âˆ’ SYNK 2 |
-| **Sydney** | **movement 13/15** | moderate | five branches; project 1â€“5â†’0â€“3 crosswalk |
+| **House–Brackmann** | **III** | moderate | project rule table `aggregate-p1@1`; not a validated HB algorithm |
+| **Sunnybrook** | **78** | moderate | VM 80 − RS 0 − SYNK 2 |
+| **Sydney** | **movement 13/15** | moderate | five branches; project 1–5→0–3 crosswalk |
 | **Sydney synkinesis** | **1/3** | moderate | reported separately; never added to movement total |
 
 Data completeness: **13/13 clips** (12 expressions + rest); Sunnybrook 13/13
@@ -37,17 +37,17 @@ present.
 
 Inputs: `mv_eye=5`, `mv_brow=5`, `mv_smile=4`, `mv_snarl=3` (raise_upper_lip),
 `mv_pucker=3`, `mv_min=3`, `rest_raw=0`, `synk_max=1`. First matching rule:
-rule 5 (III) â€” `mv_eye >= 3` and `mv_snarl <= 3` (also `mv_pucker <= 3`).
+rule 5 (III) — `mv_eye >= 3` and `mv_snarl <= 3` (also `mv_pucker <= 3`).
 Support items: rest symmetry 0, voluntary motion 1, synkinesis 1.
 
 ### Sunnybrook rationale (78)
 
-- Resting symmetry: rest_eye 0 + cheek 0 + mouth 0 â†’ **RS = 0**.
+- Resting symmetry: rest_eye 0 + cheek 0 + mouth 0 → **RS = 0**.
 - Voluntary movement: forehead 5 + eye closure 5 + smile 4 + snarl 3 + lip
-  pucker 3 â†’ **VM = 4 Ã— 20 = 80**.
-- Synkinesis: eye closure 1 + smile 1 + forehead 0 + snarl 0 + pucker 0 â†’
+  pucker 3 → **VM = 4 × 20 = 80**.
+- Synkinesis: eye closure 1 + smile 1 + forehead 0 + snarl 0 + pucker 0 →
   **SYNK = 2**.
-- Composite: `80 âˆ’ 0 âˆ’ 2 = 78`.
+- Composite: `80 − 0 − 2 = 78`.
 
 Source mapping: forehead=raise_eyebrows; eye closure=forced_eye_closure;
 smile=big_smile; snarl=raise_upper_lip; pucker=lip_pucker. Nose wrinkle also has
@@ -66,16 +66,16 @@ so `sb.synk_snarl` is taken from raise_upper_lip (0).
 | **movement total** | | | **13/15** |
 | **synkinesis** | max over analyses (big_smile/forced/nose) | | **1/3** |
 
-The 1â€“5â†’0â€“3 crosswalk is project-operational, not validated; it caps Sydney
-movement confidence at moderate. Synkinesis is separate (no 0â€“18 total).
+The 1–5→0–3 crosswalk is project-operational, not validated; it caps Sydney
+movement confidence at moderate. Synkinesis is separate (no 0–18 total).
 
 ---
 
 ## 2. Per-expression results
 
-| Action | Movement 0â€“5 | Asymmetry 0â€“1 | Synkinesis 0â€“3 | Image side | Confidence | Key observation |
+| Action | Movement 0–5 | Asymmetry 0–1 | Synkinesis 0–3 | Image side | Confidence | Key observation |
 |---|---:|---:|---:|---|---|---|
-| rest | â€” | 0.0 | â€” | none | high | symmetric fissures, folds, commissures after recheck |
+| rest | — | 0.0 | — | none | high | symmetric fissures, folds, commissures after recheck |
 | raise_eyebrows | 5 | 0.0 | 0 | none | high | bilateral brow/forehead, symmetric |
 | gentle_eye_closure | 5 | 0.0 | 0 | none | high | complete, symmetric closure; no co-contraction |
 | forced_eye_closure | 5 | 0.0 | 1 | none | high | complete closure with effort; mouth corners pull down/in |
@@ -111,7 +111,7 @@ Changes after recheck:
 | gentle_smile | asymmetry 0.3, side unknown | asymmetry 0.2, side left |
 | lip_pucker | movement 3, side right | unchanged (still image-right) |
 
-Scores moved **Sunnybrook 72 â†’ 78** (mainly rest 1â†’0 and movement updates); HB
+Scores moved **Sunnybrook 72 → 78** (mainly rest 1→0 and movement updates); HB
 III and Sydney 13 were unchanged. This shows the value of re-watching before
 locking scores.
 
@@ -143,7 +143,7 @@ that clip.
   to the Sydney max (1).
 - **Sydney synkinesis = 1/3**; **Sunnybrook synk sum = 2**.
 
-At 8 fps (0.125 s), twitches shorter than ~0.125 s could be missed. A 10â€“12 fps
+At 8 fps (0.125 s), twitches shorter than ~0.125 s could be missed. A 10–12 fps
 re-run of suspicious clips (especially lip_pucker and smiles) is advisable on a
 local GPU.
 
@@ -156,12 +156,12 @@ local GPU.
 | Stage | Sampling |
 |---|---|
 | Original video | 29 fps |
-| Qwen4 clipping | full video at 4â€“6 fps (calibrated v3: 6 fps; fps-4 run same boundaries) |
+| Qwen4 clipping | full video at 4–6 fps (calibrated v3: 6 fps; fps-4 run same boundaries) |
 | Per-expression analysis | **clip video at 8 fps** (0.125 s) + 3 keyframes |
 | Synkinesis window | target movement + up to 3 s after offset |
 
 Keyframes are evidence anchors; they are **not** sufficient for synkinesis.
-8 fps is a compromise; 10â€“12 fps is recommended for local GPU if small twitches
+8 fps is a compromise; 10–12 fps is recommended for local GPU if small twitches
 matter.
 
 ### 4.2 Parallelism
@@ -175,7 +175,7 @@ matter.
 - Cross-clip adjudication is inherently **sequential after** the per-clip
   results; it was done as a second pass on selected clips.
 - A local vLLM server can use continuous batching; the 13 independent requests
-  can be queued/batched. On limited memory, start with 4â€“6 concurrent requests
+  can be queued/batched. On limited memory, start with 4–6 concurrent requests
   (`--max-num-seqs`), not all 13 at once.
 
 ### 4.3 Token consumption
@@ -183,27 +183,27 @@ matter.
 | Run | Prompt tokens | Completion tokens | Video tokens | Wall time |
 |---|---:|---:|---:|---:|
 | First pass (13 clips, 16 calls) | 298,758 | 7,466 | 122,990 | 27.53 s |
-| Cross-check (8 clips, 8 calls) | 146,430 | 3,745 | â€” | 14.82 s |
-| **Total** | **445,188** | **11,211** | â€” | **42.35 s** |
+| Cross-check (8 clips, 8 calls) | 146,430 | 3,745 | — | 14.82 s |
+| **Total** | **445,188** | **11,211** | — | **42.35 s** |
 
 Approximate Model Studio cost at China pricing ($0.057/1M input,
-$0.339/1M output): input â‰ˆ $0.0254, output â‰ˆ $0.0038, total â‰ˆ **$0.03** for
+$0.339/1M output): input ≈ $0.0254, output ≈ $0.0038, total ≈ **$0.03** for
 this run. (Clipping tokens are separate.)
 
 ### 4.4 128 GB GPU estimate (not benchmarked)
 
-Assumptions: 128 GB **GPU HBM** (H100/H200/B200 class), â‰¥64 GB host RAM (the
+Assumptions: 128 GB **GPU HBM** (H100/H200/B200 class), ≥64 GB host RAM (the
 ~20.5 GB N-gram table needs host memory), Qwen4-35B-A3B FP8 with vLLM, 8 fps
-video, 4â€“6 concurrent requests.
+video, 4–6 concurrent requests.
 
-- Weights â‰ˆ 35â€“40 GB; 128 GB leaves ample room for KV cache and image/video
+- Weights ≈ 35–40 GB; 128 GB leaves ample room for KV cache and image/video
   prefill.
-- Prefill â‰ˆ 445k tokens; at 10â€“20k tok/s â†’ 22â€“45 s. Decode â‰ˆ 11k tokens; at
-  150â€“400 tok/s aggregate â†’ 28â€“75 s. With batching, **â‰ˆ1â€“2 min** is a
+- Prefill ≈ 445k tokens; at 10–20k tok/s → 22–45 s. Decode ≈ 11k tokens; at
+  150–400 tok/s aggregate → 28–75 s. With batching, **≈1–2 min** is a
   reasonable estimate for first-pass + recheck; single-stream could be
-  **2â€“4 min**.
-- Starting with 4â€“6 concurrent requests is safer than 13: per-request contexts
-  are ~18â€“23k tokens; 13 at once may pressure KV cache or reduce throughput.
+  **2–4 min**.
+- Starting with 4–6 concurrent requests is safer than 13: per-request contexts
+  are ~18–23k tokens; 13 at once may pressure KV cache or reduce throughput.
 - Suggested vLLM flags: `--trust-remote-code`, `--kv-cache-dtype nvfp4`,
   `--attention-config.indexer_kv_dtype fp8`, Qwen4 MTP speculative config,
   `--engram-config '{"cpu_offload": true}'`, `--max-model-len 32768`,

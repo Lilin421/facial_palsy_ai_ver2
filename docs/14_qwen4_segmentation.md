@@ -106,7 +106,7 @@ The escalation ladder is documented in
 1. ASR coarse range (local, free).
 2. MediaPipe visual localization (local).
 3. One Qwen4 full-video pass at fps 4-6, `reasoning_effort=none`, strict JSON.
-4. Qwen4 targeted window (crop Â±2s, fps 6-8) only for missing/ambiguous actions.
+4. Qwen4 targeted window (crop ±2s, fps 6-8) only for missing/ambiguous actions.
 5. Qwen4 per-clip verification only when label evidence conflicts.
 6. Human review; record each stage in `provenance`.
 

@@ -1,4 +1,4 @@
-# Unified workflow: full video â†’ clips â†’ review â†’ analysis â†’ critic â†’ report
+# Unified workflow: full video → clips → review → analysis → critic → report
 
 **Date**: 2026-12-15  
 **Canonical entrypoint**: `python scripts/run_workflow.py`  
@@ -47,8 +47,10 @@ python scripts/run_workflow.py analyze --run outputs/agent/mock_exam
 python scripts/run_workflow.py run --video data/video/mock_exam.mp4 --auto-approve
 ```
 
-Useful flags: `--clip-fps 4`, `--video-fps 8`, `--critic-fps 10`,
+Useful flags: `--clip-fps 2` (default), `--video-fps 8`, `--critic-fps 10`,
 `--workers 4`, `--clipping-prompt agent/prompts/qwen4_clipping_v2.txt`.
+Use `--clip-fps 4` for exams with very short/fast actions or if 2 fps misses
+boundaries.
 For the mock video, the reviewer-calibrated clipping prompt
 `agent/prompts/qwen4_clipping_v2_1_calibrated.txt` was used; for a new video
 use the generic prompt (or a reviewer-calibrated one after review).
@@ -89,19 +91,35 @@ POST /api/agent/review
 
 ## 3. Token/time optimization in this run
 
-| Step | Before (v5) | Unified workflow (mock_exam) |
-|---|---:|---:|
-| Clipping prompt | 89,339 (6 fps) | **60,233** (4 fps, audio prior) |
-| First-pass analysis prompt | 291,664 | **210,480** (12/13 clips face-cropped 448; platysma full frame) |
-| Critic prompt | 52,317 | **25,995** (only 2 flagged) |
-| Total prompt | 343,981 | **296,708** |
-| Total completion | 8,372 | 9,695 |
-| API cost | ~$0.02 | ~$0.018 |
+| Step | Before (v5) | Unified 4 fps (`mock_exam`) | Unified 2 fps (`mock_exam_2fps`) |
+|---|---:|---:|---:|
+| Clipping prompt | 89,339 (6 fps) | **60,233** | **30,533** |
+| First-pass analysis prompt | 291,664 | **210,480** | **213,776** |
+| Critic prompt | 52,317 | **25,995** | **30,000** |
+| Total prompt | 343,981 | **296,708** | **244,309** |
+| Total completion | 8,372 | 9,695 | 9,339 |
+| Clipping call time | — | 18.57 s | 17.89 s |
 
-Savings: clipping prompt âˆ’33%; first-pass prompt âˆ’28%; total prompt âˆ’14%.
+2 fps clipping cuts clipping prompt by **49.3%** (30,533 vs 60,233), video tokens
+by **50.5%** (29,108 vs 58,808), and total prompt by **17.7%** (244,309 vs
+296,708). Clipping wall time was nearly unchanged (17.9 vs 18.6 s), so the
+saving is tokens/latency headroom rather than a large wall-time win.
+
+**Accuracy (mock video, reviewer-calibrated clipping prompt):** 2 fps returned
+the same **13/13 actions, 0 missing, 0 extra, and identical start/end times** as
+4 fps. The calibrated prompt anchors the expected events; this tests low-fps
+robustness for this exam (actions 1.8–3.6 s), not zero-shot accuracy.
+
+**Generic-prompt control (no anchors, 2 fps):** 13 clips but **missing
+`raise_upper_lip`**, duplicate `gentle_eye_closure`, and wrong labels/times at
+34.5–39.8 s and 44.0–47.5 s; gentle smile still starts at 16.0 s. So 2 fps alone
+does **not** fix generic clipping; the reviewer-calibrated anchors/commands are
+what made the 2 fps run exact. Use 4 fps for short/fast actions and always keep
+the human review gate.
+
 The first pass sent 12 face-cropped clips at 448x448; platysma stayed full-frame
 because 478 face landmarks do not include the neck, and neck bands are the
-clinical target. This is a deliberate accuracy-over-token trade-off for one clip.
+clinical target. This is a deliberate accuracy-over-token trade-off for one clip. This is a deliberate accuracy-over-token trade-off for one clip.
 
 The ASR branch produced 10 commands, used only as a weak clipping prior;
 MediaPipe features/landmarks are local and cost no API tokens.
@@ -121,6 +139,12 @@ MediaPipe features/landmarks are local and cost no API tokens.
 - **HB I / Sunnybrook 100 / Sydney 15/15 + synkinesis 0/3**;
 - report confidence moderate (project rules/crosswalk cap); decision support only.
 
+**2 fps experiment (`outputs/agent/mock_exam_2fps`)**: same 13 clips and
+boundaries; first pass 15 calls, 213,776 prompt / 8,200 completion; critic 2
+flagged (`gentle_smile`, `big_smile`), both downgraded; final scores identical
+(HB I / Sunnybrook 100 / Sydney 15 + synk 0); total prompt 244,309, completion
+9,339.
+
 `workflow.json` records stages, tokens, timing, scores, artifacts, and the
 review URL. `model_inputs.json` records the original clip, model clip, bbox, and
 whether cropping was applied.
@@ -133,7 +157,7 @@ whether cropping was applied.
 |---|---|
 | `scripts/run_workflow.py` | canonical prepare / analyze / run / status orchestration |
 | `scripts/qwen4_repro_pipeline.py` | low-fps Qwen4 clipping + raw audit |
-| `scripts/qwen4_precision_pipeline.py` | first pass â†’ critic â†’ cross-check â†’ aggregate |
+| `scripts/qwen4_precision_pipeline.py` | first pass → critic → cross-check → aggregate |
 | `src/fp/agent/face_inputs.py` | face+neck crop 448, platysma full-frame exception |
 | `src/fp/agent/critic.py` | independent critic call + verdict parsing |
 | `src/fp/agent/mediapipe_evidence.py` | normalized MediaPipe evidence for flagged clips |
@@ -180,5 +204,5 @@ Use `run_workflow.py` for new runs.
    cases.
 5. Low-fps clipping prompt is generic by default; a calibrated prompt for a new
    video should be reviewed before use.
-6. Local DGX Spark performance still needs benchmarking; estimated 3â€“10 minutes
+6. Local DGX Spark performance still needs benchmarking; estimated 3–10 minutes
    for the old 13-clip run; face crop/4fps should lower prefill.

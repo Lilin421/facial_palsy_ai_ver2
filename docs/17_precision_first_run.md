@@ -60,7 +60,7 @@ Flagged: `raise_upper_lip`, `platysma`, `lip_pucker` (3 clips).
 | platysma | 5 / 0.1 / 0, moderate | agree (bilateral, weak proxy) | 5 / 0.1 / 0 |
 | lip_pucker | **4 / 0.3 / 0**, high | **downgrade** (not clinically significant) | **5 / 0.0 / 0** |
 
-Critic tokens: **52,317 prompt / 1,451 completion** (3 calls, 10â€“12 s each,
+Critic tokens: **52,317 prompt / 1,451 completion** (3 calls, 10–12 s each,
 parallel).
 
 For `lip_pucker`, normalized MediaPipe evidence did not support a clinically
