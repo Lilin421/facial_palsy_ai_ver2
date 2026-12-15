@@ -129,7 +129,8 @@
     const tokens = wf.tokens || {};
     const timing = wf.timing || {};
     const metrics = [
-      ["Clipping prompt", tokens.clipping_prompt, "fps 4 + audio prior"],
+      ["Audio map prompt", tokens.audio_map_prompt, "LLM semantic aliases"],
+      ["Clipping prompt", tokens.clipping_prompt, "low fps + audio map"],
       ["Analysis prompt", tokens.analysis_prompt, "face crop 448 + critic"],
       ["Total prompt", tokens.total_prompt, "clipping + analysis"],
       ["Total completion", tokens.total_completion, "JSON + critic"],

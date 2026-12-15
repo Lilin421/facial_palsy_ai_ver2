@@ -49,12 +49,19 @@ python web/serve.py   # http://127.0.0.1:8080/agent-flow.html?run=mock_exam_2fps
   Sunnybrook 100 / Sydney 15 + synk 0**, 244,309 prompt + 9,339 completion tokens.
   2 fps clipping used 30,533 prompt tokens vs 60,233 at 4 fps (−49.3%);
   total prompt fell 17.7% (296,708 -> 244,309).
+- **Audio semantic mapping (default)**: raw ASR is now mapped by the text LLM
+  with an alias table (`agent/prompts/qwen4_audio_map_v1.txt`), not regex-only.
+  On the mock it recovered all 12 expressions (including `raise_upper_lip`,
+  `depress_lower_lip`, `lip_pucker`) from 5 noisy ASR segments; generic 2 fps
+  clipping then returned **13/13 correct action labels**. Audio map cost was
+  only 1,967 prompt / 1,301 completion; the full generic run cost 366,872 prompt
+  because of analysis retries (20 calls). Details:
+  [`docs/19_audio_semantic_mapping.md`](docs/19_audio_semantic_mapping.md).
 - **Accuracy**: with the reviewer-calibrated prompt, 2 fps returned the same
-  13/13 actions and boundaries as 4 fps. A generic-prompt 2 fps control still
-  missed `raise_upper_lip` and mislabeled clips, so keep the review gate and use
-  `--clip-fps 4` for short/fast actions.
+  13/13 actions and boundaries as 4 fps. With the generic alias prompt + LLM
+  audio map, labels are 13/13; `gentle_smile` still starts ~2.5 s early.
 - Face-crop 448 stays; platysma remains full-frame for the neck. Clipping defaults
-  to 2 fps now (`--clip-fps 2`).
+  to 2 fps now (`--clip-fps 2`); use `--clip-fps 4` for short/fast actions.
 - Details, code map, safety, and limits:
   [`docs/18_unified_workflow.md`](docs/18_unified_workflow.md).
 - Knowledge base: [`agent/AGENT.md`](agent/AGENT.md), [`agent/skills/`](agent/skills/),

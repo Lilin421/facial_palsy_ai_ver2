@@ -19,6 +19,7 @@ runs analysis + critic + cross-expression consistency, and writes the report.
 
 - `qwen4_repro_pipeline.py` — reusable low-fps clipping run with raw audit trail.
 - `qwen4_video_segment.py` — single Qwen4 full-video segmentation call (prompt/raw metadata).
+- `qwen4_audio_map.py` — semantic LLM mapping of raw ASR segments to canonical commands (alias table + sequence guard).
 - `qwen4_precision_pipeline.py` — first pass, critic, cross-expression checks, deterministic scoring.
 
 ## Legacy / experiment scripts

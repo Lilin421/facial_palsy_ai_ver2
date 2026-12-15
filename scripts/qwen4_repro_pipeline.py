@@ -164,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--video", default=str(ROOT / "data" / "video" / "mock_video.mp4"))
     parser.add_argument("--transcript", default=str(ROOT / "outputs" / "agent" / "mock_video" / "audio_commands.json"))
     parser.add_argument("--out", default=str(ROOT / "outputs" / "agent" / "qwen4_review_v2"))
-    parser.add_argument("--prompt-file", default=str(ROOT / "agent" / "prompts" / "qwen4_clipping_v2.txt"))
+    parser.add_argument("--prompt-file", default=str(ROOT / "agent" / "prompts" / "qwen4_clipping_v2_2_aliases.txt"))
     parser.add_argument("--fps", type=float, default=6.0)
     parser.add_argument("--base-url", default="https://dashscope.aliyuncs.com/compatible-mode/v1")
     parser.add_argument("--model", default="qwen4-35b-a3b")
@@ -328,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
         candidates=exported,
         status="pending_review",
         notes=[
-            "Qwen4-35B-A3B clean re-run with prompt qwen4_clipping_v2.txt; no previous reviewer overrides applied.",
+            f"Qwen4-35B-A3B clean re-run with prompt {Path(prompt).name}; no previous reviewer overrides applied.",
             "Reproducible audit trail: raw_runs/full and raw_runs/targeted_missing contain raw response, prompt, hashes and run metadata.",
             f"missing expressions after run: {missing_after or 'none'}",
         ],

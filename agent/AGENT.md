@@ -19,7 +19,7 @@ without a human sign-off.
 ```
 video
   -> QC / probe (duration, fps, audio, single-face check)
-  -> audio branch: 16 kHz WAV -> ASR (optional) -> doctor command -> action label
+  -> audio branch: 16 kHz WAV -> ASR (optional) -> LLM semantic alias map -> command label
   -> visual branch: 478 landmarks @ ~10 fps -> normalised features -> motion
   -> fusion: overlapping audio command + visual motion -> ActionCandidate
   -> clips: <action>_<attempt>.mp4 + onset/peak/offset keyframes
@@ -39,6 +39,13 @@ do not let the VLM compute totals.
 clipping, stops at the review gate, builds 448px face-crop model inputs (full
 frame for platysma), then runs analysis + critic + cross-expression checks and
 the deterministic report. Web views: `agent-review.html` and `agent-flow.html`.
+
+The audio branch now uses a **semantic LLM alias map** by default
+(`agent/prompts/qwen4_audio_map_v1.txt`, `audio_llm.py`), not regex-only: raw
+ASR segments are mapped to canonical actions with aliases such as
+`wrinkle nose` / `screw up nose`, `raise top lip` / `show top lip`, and a
+sequence/duplicate guard. Deterministic `audio.py` mapping remains as fallback.
+See `docs/19_audio_semantic_mapping.md`.
 
 | Stage | Responsibility | Module (status) |
 |---|---|---|

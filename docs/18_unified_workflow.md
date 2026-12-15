@@ -10,8 +10,8 @@
 
 ```text
 full video
-  -> audio/ASR + MediaPipe 478 + normalized features           (local)
-  -> Qwen4 low-fps clipping: audio prior + 4 fps full video    (cloud API)
+  -> audio/ASR + LLM semantic alias mapping + MediaPipe 478 + features (local/cloud)
+  -> Qwen4 low-fps clipping: raw audio map + 2 fps full video  (cloud API)
   -> manifest + clips + 3 keyframes -> HUMAN REVIEW GATE
   -> face-crop 448 model inputs (platysma: full frame)         (token reduction)
   -> Qwen4 per-clip analysis: video 8 fps + 3 keyframes
@@ -48,12 +48,16 @@ python scripts/run_workflow.py run --video data/video/mock_exam.mp4 --auto-appro
 ```
 
 Useful flags: `--clip-fps 2` (default), `--video-fps 8`, `--critic-fps 10`,
-`--workers 4`, `--clipping-prompt agent/prompts/qwen4_clipping_v2.txt`.
+`--workers 4`, `--audio-mapper llm` (default; `rules` fallback),
+`--clipping-prompt agent/prompts/qwen4_clipping_v2_2_aliases.txt`.
 Use `--clip-fps 4` for exams with very short/fast actions or if 2 fps misses
 boundaries.
 For the mock video, the reviewer-calibrated clipping prompt
-`agent/prompts/qwen4_clipping_v2_1_calibrated.txt` was used; for a new video
-use the generic prompt (or a reviewer-calibrated one after review).
+`agent/prompts/qwen4_clipping_v2_1_calibrated.txt` gives exact anchors; for a new
+video use the generic alias prompt + LLM semantic audio mapping (or a
+reviewer-calibrated one after review). See
+[`docs/19_audio_semantic_mapping.md`](19_audio_semantic_mapping.md) for why the
+deterministic audio rules were replaced as the default.
 
 ---
 
@@ -157,6 +161,8 @@ whether cropping was applied.
 |---|---|
 | `scripts/run_workflow.py` | canonical prepare / analyze / run / status orchestration |
 | `scripts/qwen4_repro_pipeline.py` | low-fps Qwen4 clipping + raw audit |
+| `scripts/qwen4_audio_map.py` | LLM semantic mapping of raw ASR segments (aliases + sequence guard) |
+| `src/fp/agent/audio_llm.py` | text-only audio-map call, validation, audit |
 | `scripts/qwen4_precision_pipeline.py` | first pass → critic → cross-check → aggregate |
 | `src/fp/agent/face_inputs.py` | face+neck crop 448, platysma full-frame exception |
 | `src/fp/agent/critic.py` | independent critic call + verdict parsing |
@@ -202,7 +208,9 @@ Use `run_workflow.py` for new runs.
    platysma uses full frame; 448px may be borderline for very subtle findings.
 4. Example library remains 5 synthetic examples; expand normal/mild/synk/artefact
    cases.
-5. Low-fps clipping prompt is generic by default; a calibrated prompt for a new
-   video should be reviewed before use.
+5. The generic alias prompt + LLM audio map now finds all 13 mock clips, but
+   `gentle_smile` starts ~2.5 s early and generic runs can trigger analysis
+   retries; human review and reference timings remain important. See
+   [`docs/19_audio_semantic_mapping.md`](19_audio_semantic_mapping.md).
 6. Local DGX Spark performance still needs benchmarking; estimated 3–10 minutes
    for the old 13-clip run; face crop/4fps should lower prefill.

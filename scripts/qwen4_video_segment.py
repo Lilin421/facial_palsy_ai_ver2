@@ -31,7 +31,7 @@ from typing import Any
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PROMPT = ROOT / "agent" / "prompts" / "qwen4_clipping_v2.txt"
+DEFAULT_PROMPT = ROOT / "agent" / "prompts" / "qwen4_clipping_v2_2_aliases.txt"
 
 ACTIONS = [
     "rest",

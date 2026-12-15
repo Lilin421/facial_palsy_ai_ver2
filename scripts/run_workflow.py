@@ -43,6 +43,7 @@ if str(SRC) not in sys.path:
 import cv2  # noqa: E402
 
 from fp.agent.audio import transcribe_commands  # noqa: E402
+from fp.agent.audio_llm import load_asr_segments, map_audio_segments_llm  # noqa: E402
 from fp.agent.config import AgentConfig  # noqa: E402
 from fp.agent.face_inputs import compute_face_bboxes, build_model_manifest  # noqa: E402
 from fp.agent.features import build_feature_frames  # noqa: E402
@@ -51,7 +52,8 @@ from fp.agent.models import LandmarkFrame  # noqa: E402
 from fp.agent.review import approve_manifest, load_manifest, save_manifest  # noqa: E402
 from fp.core.jsonio import dump_json  # noqa: E402
 
-DEFAULT_CLIP_PROMPT = ROOT / "agent" / "prompts" / "qwen4_clipping_v2.txt"
+DEFAULT_CLIP_PROMPT = ROOT / "agent" / "prompts" / "qwen4_clipping_v2_2_aliases.txt"
+DEFAULT_AUDIO_MAP_PROMPT = ROOT / "agent" / "prompts" / "qwen4_audio_map_v1.txt"
 
 
 def _now() -> str:
@@ -153,21 +155,60 @@ def prepare(args: argparse.Namespace) -> int:
     # some Windows temp policies) blocks ffmpeg writing into the system temp.
     commands = transcribe_commands(video, cfg, diagnostics=diagnostics, work_dir=run_dir / "asr_work")
     dump_json([command.to_dict() for command in commands], run_dir / "audio_commands.json")
+
+    # Semantic audio pass: let the text LLM read the raw ASR segments and
+    # recover paraphrases/aliases (e.g. "screw up nose", "show top lip"). The
+    # deterministic mapping stays as an audit/fallback only.
+    transcript_for_clip = run_dir / "audio_commands.json"
+    audio_mapper_used = "rules"
+    audio_map_meta: dict[str, Any] = {}
+    asr_segments_path = run_dir / "asr_work" / "asr_segments.json"
+    if args.audio_mapper == "llm" and commands and asr_segments_path.is_file():
+        try:
+            segments = load_asr_segments(asr_segments_path)
+            llm_commands, audio_map_meta = map_audio_segments_llm(
+                segments,
+                prompt_path=args.audio_map_prompt,
+                base_url=args.base_url,
+                model=args.audio_map_model,
+                api_key=os.environ.get("DASHSCOPE_API_KEY", ""),
+                out_dir=run_dir,
+                timeout=args.audio_map_timeout,
+                duration_sec=_duration(video) or None,
+            )
+            dump_json(llm_commands, run_dir / "audio_commands.llm.json")
+            transcript_for_clip = run_dir / "audio_commands.llm.json"
+            audio_mapper_used = "llm"
+        except Exception as exc:  # noqa: BLE001 - fall back to deterministic rules
+            diagnostics.append(f"LLM audio map failed, using rule mapping: {exc}")
+            print(f"warning: LLM audio map failed, using rule mapping: {exc}", file=sys.stderr)
+
     landmarks = extract_landmarks(video, cfg.landmarker_path, fps=cfg.fps)
     features = build_feature_frames(landmarks, fps=cfg.fps)
     dump_json([frame.to_dict() for frame in features], run_dir / "features.json")
     dump_json([frame.to_dict() for frame in landmarks], run_dir / "landmarks.json")
+    map_usage = audio_map_meta.get("usage") or {}
+    mapped_count = int(audio_map_meta.get("commands", 0) or 0) if audio_mapper_used == "llm" else len(commands)
     _set_stage(
-        wf, "audio", "Audio / ASR", "done",
-        f"{len(commands)} command(s), {len(features)} feature frames, {len(landmarks)} landmark frames",
-        {"commands": len(commands), "feature_frames": len(features), "landmark_frames": len(landmarks)},
+        wf, "audio", "Audio / ASR + semantic mapping", "done",
+        f"{len(commands)} ASR command(s); {audio_mapper_used} -> {mapped_count} mapped command(s); "
+        f"{len(features)} feature frames, {len(landmarks)} landmark frames",
+        {
+            "asr_commands": len(commands),
+            "audio_mapper": audio_mapper_used,
+            "mapped_commands": mapped_count,
+            "audio_map_prompt": int(map_usage.get("prompt_tokens", 0) or 0),
+            "audio_map_completion": int(map_usage.get("completion_tokens", 0) or 0),
+            "feature_frames": len(features),
+            "landmark_frames": len(landmarks),
+        },
     )
 
     print(f"[2/4] Qwen4 low-fps clipping (audio prior + full video at {args.clip_fps:g} fps)")
     clipping_cmd = [
         sys.executable, str(ROOT / "scripts" / "qwen4_repro_pipeline.py"),
         "--video", str(video),
-        "--transcript", str(run_dir / "audio_commands.json"),
+        "--transcript", str(transcript_for_clip),
         "--out", str(run_dir),
         "--prompt-file", str(Path(args.clipping_prompt)),
         "--fps", str(args.clip_fps),
@@ -193,7 +234,12 @@ def prepare(args: argparse.Namespace) -> int:
     capture.release()
     bboxes = compute_face_bboxes(landmarks, manifest.candidates, width, height)
     dump_json(bboxes, run_dir / "face_bboxes.json")
-    wf["tokens"] = {"clipping_prompt": clip_usage["prompt_tokens"], "clipping_completion": clip_usage["completion_tokens"]}
+    wf["tokens"] = {
+        "audio_map_prompt": int(map_usage.get("prompt_tokens", 0) or 0),
+        "audio_map_completion": int(map_usage.get("completion_tokens", 0) or 0),
+        "clipping_prompt": clip_usage["prompt_tokens"],
+        "clipping_completion": clip_usage["completion_tokens"],
+    }
     wf["timing"] = {"prepare_sec": round(time.time() - started, 2)}
     wf["status"] = "pending_review"
     wf["artifacts"] = {
@@ -201,6 +247,8 @@ def prepare(args: argparse.Namespace) -> int:
         "workflow": _url(run_dir / "workflow.json"),
         "features": _url(run_dir / "features.json"),
         "audio_commands": _url(run_dir / "audio_commands.json"),
+        "audio_commands_llm": _url(run_dir / "audio_commands.llm.json") if (run_dir / "audio_commands.llm.json").is_file() else "",
+        "audio_map": _url(run_dir / "audio_map" / "run_metadata.json") if (run_dir / "audio_map" / "run_metadata.json").is_file() else "",
     }
     _set_stage(wf, "review", "Human clip review", "pending", "open the review page, verify labels/times, approve the manifest")
     _save_workflow(run_dir, wf)
@@ -290,13 +338,17 @@ def analyze(args: argparse.Namespace) -> int:
 
     clipping_prompt = int((wf.get("tokens") or {}).get("clipping_prompt", 0) or 0)
     clipping_completion = int((wf.get("tokens") or {}).get("clipping_completion", 0) or 0)
+    audio_map_prompt = int((wf.get("tokens") or {}).get("audio_map_prompt", 0) or 0)
+    audio_map_completion = int((wf.get("tokens") or {}).get("audio_map_completion", 0) or 0)
     wf["tokens"] = {
+        "audio_map_prompt": audio_map_prompt,
+        "audio_map_completion": audio_map_completion,
         "clipping_prompt": clipping_prompt,
         "clipping_completion": clipping_completion,
         "analysis_prompt": first_prompt + critic_prompt,
         "analysis_completion": first_completion + critic_completion,
-        "total_prompt": clipping_prompt + first_prompt + critic_prompt,
-        "total_completion": clipping_completion + first_completion + critic_completion,
+        "total_prompt": audio_map_prompt + clipping_prompt + first_prompt + critic_prompt,
+        "total_completion": audio_map_completion + clipping_completion + first_completion + critic_completion,
     }
     wf["status"] = "analyzed"
     wf["artifacts"].update({
@@ -339,6 +391,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--landmarker", default=str(ROOT / "face_landmarker.task"))
     p.add_argument("--clipping-prompt", default=str(DEFAULT_CLIP_PROMPT))
     p.add_argument("--clip-fps", type=float, default=2.0, help="low-fps clipping rate (2 fps default; use 4 for short/fast actions)")
+    p.add_argument("--audio-mapper", choices=["llm", "rules"], default="llm", help="semantic LLM audio mapping (default) or deterministic rules fallback")
+    p.add_argument("--audio-map-prompt", default=str(DEFAULT_AUDIO_MAP_PROMPT))
+    p.add_argument("--audio-map-model", default="qwen4-35b-a3b")
+    p.add_argument("--audio-map-timeout", type=float, default=180.0)
+    p.add_argument("--base-url", default=os.environ.get("DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"))
     p.add_argument("--auto-approve", action="store_true", help="demo only: prepare then analyze")
     p.add_argument("--reviewer", default="auto-demo")
     p.add_argument("--workers", type=int, default=4)
@@ -363,6 +420,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--landmarker", default=str(ROOT / "face_landmarker.task"))
     p.add_argument("--clipping-prompt", default=str(DEFAULT_CLIP_PROMPT))
     p.add_argument("--clip-fps", type=float, default=2.0, help="low-fps clipping rate (2 fps default; use 4 for short/fast actions)")
+    p.add_argument("--audio-mapper", choices=["llm", "rules"], default="llm", help="semantic LLM audio mapping (default) or deterministic rules fallback")
+    p.add_argument("--audio-map-prompt", default=str(DEFAULT_AUDIO_MAP_PROMPT))
+    p.add_argument("--audio-map-model", default="qwen4-35b-a3b")
+    p.add_argument("--audio-map-timeout", type=float, default=180.0)
+    p.add_argument("--base-url", default=os.environ.get("DASHSCOPE_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1"))
     p.add_argument("--auto-approve", action="store_true", help="demo only")
     p.add_argument("--reviewer", default="auto-demo")
     p.add_argument("--workers", type=int, default=4)

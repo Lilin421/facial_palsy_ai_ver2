@@ -4,6 +4,25 @@ The doctor's spoken instructions are a **weak prior**: they help locate and
 disambiguate attempts, but they never decide a label alone. Visual movement
 wins on conflict `(docs/03_requirements_v0.3.md` FR-03/FR-04).
 
+## 0. Semantic LLM mapping (default since 2026-12-15)
+
+The deterministic lexicon/fuzzy mapping in `audio.py` is now the **fallback**.
+The default path runs the text LLM over **raw ASR segments** with
+`agent/prompts/qwen4_audio_map_v1.txt`, an alias table, and a
+sequence/duplicate guard (see `docs/19_audio_semantic_mapping.md`). Examples of
+aliases that must be understood semantically:
+
+- `wrinkle your nose`, `scrunch your nose`, `screw up your nose`,
+  `describe your nose` (ASR) -> `nose_wrinkle`;
+- `raise/lift your upper lip`, `show your top lip/teeth`,
+  `show your upper teeth` -> `raise_upper_lip`;
+- `show your bottom teeth`, `pull your lower lip down` -> `depress_lower_lip`;
+- `purse your lips`, `blow a kiss`, ASR `your eyes please` -> `lip_pucker`.
+
+The LLM has no raw audio in the current video call (`usage` reports only
+`video_tokens` and `text_tokens`); it reads ASR text. Direct audio would need an
+audio-capable model/endpoint. Visual movement remains authoritative.
+
 Every command becomes an `AudioCommand`:
 
 ```json
