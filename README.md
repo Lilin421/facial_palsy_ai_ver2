@@ -36,7 +36,9 @@ $env:FP_ASR_PYTHON = "<HOME>\fp_asr_venv\Scripts\python.exe"
 # prepare only; then approve in the review page
 python scripts/run_workflow.py prepare --video data/video/mock_exam.mp4 --out outputs/agent
 # demo only: prepare + auto-approve + analyze
-python scripts/run_workflow.py run --video data/video/mock_exam.mp4 --auto-approve
+# (for the validated mock run, pass the reviewer-calibrated clipping prompt)
+python scripts/run_workflow.py run --video data/video/mock_exam.mp4 --auto-approve `
+  --clipping-prompt agent/prompts/qwen4_clipping_v2_1_calibrated.txt
 
 python web/serve.py   # http://127.0.0.1:8080/agent-flow.html?run=mock_exam
 ```
