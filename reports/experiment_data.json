@@ -1,0 +1,793 @@
+{
+  "generated": "2026-12-17",
+  "rows": [
+    {
+      "id": "R0",
+      "run": "qwen4_review_v3",
+      "short": "Legacy rules",
+      "audio": "Rules",
+      "clipping": "v2 generic / 6 fps",
+      "crop": "No",
+      "critic": "No",
+      "setup": "Rules · 6 fps · no crop · no critic",
+      "labels": "13/13",
+      "hb": "III",
+      "sb": "78",
+      "sydney": "13 + synk 1",
+      "critic_flags": "—",
+      "outcome": "Over-called",
+      "audio_tokens": [
+        0,
+        0
+      ],
+      "clip_tokens": [
+        89339,
+        924
+      ],
+      "first_tokens": [
+        298758,
+        7466
+      ],
+      "critic_tokens": [
+        0,
+        0
+      ],
+      "audio_sec": null,
+      "clip_sec": 28.27,
+      "first_sec": 27.53,
+      "critic_wall": null,
+      "local_sec": null,
+      "notes": "Legacy v3 pipeline; no critic; HB III / Sunnybrook 78 / Sydney 13 + synk 1.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 13,
+        "missing": [],
+        "extra": [],
+        "start_mae": 0.0,
+        "start_max": 0.0,
+        "end_mae": 0.0,
+        "end_max": 0.0
+      },
+      "totals": {
+        "prompt": 388097,
+        "completion": 8390,
+        "total": 396487,
+        "cloud_sec": 55.8
+      },
+      "tokens": {
+        "audio": [
+          0,
+          0
+        ],
+        "clipping": [
+          89339,
+          924
+        ],
+        "first": [
+          298758,
+          7466
+        ],
+        "critic": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "R1",
+      "run": "qwen4_precision_v4",
+      "short": "Precision v4",
+      "audio": "Rules",
+      "clipping": "Inherited R0 / 6 fps",
+      "crop": "No",
+      "critic": "Yes",
+      "setup": "Rules · inherited 6 fps · no crop",
+      "labels": "13/13",
+      "hb": "I",
+      "sb": "100",
+      "sydney": "15 + synk 0",
+      "critic_flags": "2",
+      "outcome": "Normal",
+      "audio_tokens": [
+        0,
+        0
+      ],
+      "clip_tokens": [
+        89339,
+        924
+      ],
+      "first_tokens": [
+        319930,
+        7378
+      ],
+      "critic_tokens": [
+        36805,
+        896
+      ],
+      "audio_sec": null,
+      "clip_sec": null,
+      "first_sec": 30.28,
+      "critic_wall": 10.509,
+      "local_sec": null,
+      "notes": "Normal-first precision + critic; clipping inherited from R0; no face crop.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 13,
+        "missing": [],
+        "extra": [],
+        "start_mae": 0.0,
+        "start_max": 0.0,
+        "end_mae": 0.0,
+        "end_max": 0.0
+      },
+      "totals": {
+        "prompt": 446074,
+        "completion": 9198,
+        "total": 455272,
+        "cloud_sec": 40.79
+      },
+      "tokens": {
+        "audio": [
+          0,
+          0
+        ],
+        "clipping": [
+          89339,
+          924
+        ],
+        "first": [
+          319930,
+          7378
+        ],
+        "critic": [
+          36805,
+          896
+        ]
+      }
+    },
+    {
+      "id": "R2",
+      "run": "qwen4_precision_v5",
+      "short": "Precision v5",
+      "audio": "Rules",
+      "clipping": "Inherited R0 / 6 fps",
+      "crop": "No",
+      "critic": "Yes",
+      "setup": "Rules · inherited 6 fps · no crop",
+      "labels": "13/13",
+      "hb": "I",
+      "sb": "100",
+      "sydney": "15 + synk 0",
+      "critic_flags": "3",
+      "outcome": "Normal",
+      "audio_tokens": [
+        0,
+        0
+      ],
+      "clip_tokens": [
+        89339,
+        924
+      ],
+      "first_tokens": [
+        291664,
+        6921
+      ],
+      "critic_tokens": [
+        52317,
+        1451
+      ],
+      "audio_sec": null,
+      "clip_sec": null,
+      "first_sec": 23.06,
+      "critic_wall": 12.064,
+      "local_sec": null,
+      "notes": "Precision v5; clipping inherited from R0; no face crop; 3 critic flags.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 13,
+        "missing": [],
+        "extra": [],
+        "start_mae": 0.0,
+        "start_max": 0.0,
+        "end_mae": 0.0,
+        "end_max": 0.0
+      },
+      "totals": {
+        "prompt": 433320,
+        "completion": 9296,
+        "total": 442616,
+        "cloud_sec": 35.12
+      },
+      "tokens": {
+        "audio": [
+          0,
+          0
+        ],
+        "clipping": [
+          89339,
+          924
+        ],
+        "first": [
+          291664,
+          6921
+        ],
+        "critic": [
+          52317,
+          1451
+        ]
+      }
+    },
+    {
+      "id": "R3",
+      "run": "mock_exam",
+      "short": "4 fps calibrated",
+      "audio": "Rules",
+      "clipping": "v2.1 calibrated / 4 fps",
+      "crop": "Yes (12/13)",
+      "critic": "Yes",
+      "setup": "Rules · 4 fps calibrated · crop 12/13",
+      "labels": "13/13",
+      "hb": "I",
+      "sb": "100",
+      "sydney": "15 + synk 0",
+      "critic_flags": "2",
+      "outcome": "Normal",
+      "audio_tokens": [
+        0,
+        0
+      ],
+      "clip_tokens": [
+        60233,
+        1093
+      ],
+      "first_tokens": [
+        210480,
+        7909
+      ],
+      "critic_tokens": [
+        25995,
+        693
+      ],
+      "audio_sec": null,
+      "clip_sec": 18.57,
+      "first_sec": 25.25,
+      "critic_wall": 8.914,
+      "local_sec": 94.44,
+      "notes": "Face crop 12/13; platysma full frame; calibrated anchors; 2 critic flags.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 13,
+        "missing": [],
+        "extra": [],
+        "start_mae": 0.0,
+        "start_max": 0.0,
+        "end_mae": 0.0,
+        "end_max": 0.0
+      },
+      "totals": {
+        "prompt": 296708,
+        "completion": 9695,
+        "total": 306403,
+        "cloud_sec": 52.73
+      },
+      "tokens": {
+        "audio": [
+          0,
+          0
+        ],
+        "clipping": [
+          60233,
+          1093
+        ],
+        "first": [
+          210480,
+          7909
+        ],
+        "critic": [
+          25995,
+          693
+        ]
+      }
+    },
+    {
+      "id": "R4",
+      "run": "mock_exam_2fps",
+      "short": "2 fps calibrated",
+      "audio": "Rules",
+      "clipping": "v2.1 calibrated / 2 fps",
+      "crop": "Yes (12/13)",
+      "critic": "Yes",
+      "setup": "Rules · 2 fps calibrated · crop 12/13",
+      "labels": "13/13",
+      "hb": "I",
+      "sb": "100",
+      "sydney": "15 + synk 0",
+      "critic_flags": "2",
+      "outcome": "Normal",
+      "audio_tokens": [
+        0,
+        0
+      ],
+      "clip_tokens": [
+        30533,
+        1139
+      ],
+      "first_tokens": [
+        193906,
+        7306
+      ],
+      "critic_tokens": [
+        19870,
+        894
+      ],
+      "audio_sec": null,
+      "clip_sec": 17.89,
+      "first_sec": 24.57,
+      "critic_wall": 10.008,
+      "local_sec": 171.73,
+      "notes": "2 fps clipping halves clipping prompt; same labels/boundaries as 4 fps; 2 critic flags.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 13,
+        "missing": [],
+        "extra": [],
+        "start_mae": 0.0,
+        "start_max": 0.0,
+        "end_mae": 0.0,
+        "end_max": 0.0
+      },
+      "totals": {
+        "prompt": 244309,
+        "completion": 9339,
+        "total": 253648,
+        "cloud_sec": 52.47
+      },
+      "tokens": {
+        "audio": [
+          0,
+          0
+        ],
+        "clipping": [
+          30533,
+          1139
+        ],
+        "first": [
+          193906,
+          7306
+        ],
+        "critic": [
+          19870,
+          894
+        ]
+      }
+    },
+    {
+      "id": "R5",
+      "run": "mock_exam_2fps_generic",
+      "short": "Generic rules",
+      "audio": "Rules",
+      "clipping": "v2 generic / 2 fps + targeted",
+      "crop": "n/a",
+      "critic": "n/a",
+      "setup": "Rules · 2 fps generic + targeted 8 fps · no crop",
+      "labels": "12/13",
+      "hb": "—",
+      "sb": "—",
+      "sydney": "—",
+      "critic_flags": "n/a",
+      "outcome": "Coverage failure",
+      "audio_tokens": [
+        0,
+        0
+      ],
+      "clip_tokens": [
+        148453,
+        1264
+      ],
+      "first_tokens": [
+        0,
+        0
+      ],
+      "critic_tokens": [
+        0,
+        0
+      ],
+      "audio_sec": null,
+      "clip_sec": 37.8,
+      "first_sec": null,
+      "critic_wall": null,
+      "local_sec": null,
+      "notes": "Missing raise_upper_lip; duplicate gentle_eye_closure; targeted 118,220 prompt still failed.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 12,
+        "missing": [
+          "raise_upper_lip"
+        ],
+        "extra": [
+          "gentle_eye_closure"
+        ],
+        "start_mae": 1.56,
+        "start_max": 10.3,
+        "end_mae": 0.86,
+        "end_max": 8.2
+      },
+      "totals": {
+        "prompt": 148453,
+        "completion": 1264,
+        "total": 149717,
+        "cloud_sec": 37.8
+      },
+      "tokens": {
+        "audio": [
+          0,
+          0
+        ],
+        "clipping": [
+          148453,
+          1264
+        ],
+        "first": [
+          0,
+          0
+        ],
+        "critic": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "R6",
+      "run": "mock_exam_llm",
+      "short": "LLM audio v1",
+      "audio": "LLM v1",
+      "clipping": "v2.2 alias / 2 fps + targeted",
+      "crop": "Yes (12/13)",
+      "critic": "Yes",
+      "setup": "LLM v1 · 2 fps alias + targeted · crop 12/13",
+      "labels": "12/13",
+      "hb": "I",
+      "sb": "100",
+      "sydney": "— (synk 0)",
+      "critic_flags": "3",
+      "outcome": "Incomplete",
+      "audio_tokens": [
+        1785,
+        1364
+      ],
+      "clip_tokens": [
+        149689,
+        1274
+      ],
+      "first_tokens": [
+        237363,
+        8100
+      ],
+      "critic_tokens": [
+        40560,
+        1480
+      ],
+      "audio_sec": 15.57,
+      "clip_sec": 30.17,
+      "first_sec": 30.96,
+      "critic_wall": 11.489,
+      "local_sec": 190.99,
+      "notes": "Duplicate puff_cheeks; missing depress_lower_lip; Sydney n/a; targeted pass expensive.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 12,
+        "missing": [
+          "depress_lower_lip"
+        ],
+        "extra": [
+          "puff_cheeks"
+        ],
+        "start_mae": 0.43,
+        "start_max": 2.3,
+        "end_mae": 0.29,
+        "end_max": 1.0
+      },
+      "totals": {
+        "prompt": 429397,
+        "completion": 12218,
+        "total": 441615,
+        "cloud_sec": 88.19
+      },
+      "tokens": {
+        "audio": [
+          1785,
+          1364
+        ],
+        "clipping": [
+          149689,
+          1274
+        ],
+        "first": [
+          237363,
+          8100
+        ],
+        "critic": [
+          40560,
+          1480
+        ]
+      }
+    },
+    {
+      "id": "R7",
+      "run": "mock_exam_llm2",
+      "short": "LLM audio v2 (clip only)",
+      "audio": "LLM v2",
+      "clipping": "v2.2 alias / 2 fps",
+      "crop": "n/a",
+      "critic": "n/a",
+      "setup": "LLM v2 · 2 fps alias · clipping only",
+      "labels": "13/13",
+      "hb": "—",
+      "sb": "—",
+      "sydney": "—",
+      "critic_flags": "n/a",
+      "outcome": "Clipping valid",
+      "audio_tokens": [
+        1967,
+        1330
+      ],
+      "clip_tokens": [
+        30858,
+        1100
+      ],
+      "first_tokens": [
+        0,
+        0
+      ],
+      "critic_tokens": [
+        0,
+        0
+      ],
+      "audio_sec": 14.0,
+      "clip_sec": 13.64,
+      "first_sec": null,
+      "critic_wall": null,
+      "local_sec": null,
+      "notes": "Clipping-only check after sequence/duplicate guard; 13/13 labels; no analysis.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 13,
+        "missing": [],
+        "extra": [],
+        "start_mae": 0.52,
+        "start_max": 2.3,
+        "end_mae": 0.42,
+        "end_max": 0.9
+      },
+      "totals": {
+        "prompt": 32825,
+        "completion": 2430,
+        "total": 35255,
+        "cloud_sec": 27.64
+      },
+      "tokens": {
+        "audio": [
+          1967,
+          1330
+        ],
+        "clipping": [
+          30858,
+          1100
+        ],
+        "first": [
+          0,
+          0
+        ],
+        "critic": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "R8",
+      "run": "mock_exam_llm3",
+      "short": "LLM audio v2 (latest default)",
+      "audio": "LLM v2",
+      "clipping": "v2.2 alias / 2 fps",
+      "crop": "Yes (12/13)",
+      "critic": "Yes",
+      "setup": "LLM v2 · 2 fps alias · crop 12/13 (default)",
+      "labels": "13/13",
+      "hb": "I",
+      "sb": "100",
+      "sydney": "15 + synk 0",
+      "critic_flags": "3",
+      "outcome": "Normal",
+      "audio_tokens": [
+        1967,
+        1301
+      ],
+      "clip_tokens": [
+        30866,
+        1170
+      ],
+      "first_tokens": [
+        292977,
+        10060
+      ],
+      "critic_tokens": [
+        41062,
+        1618
+      ],
+      "audio_sec": 12.67,
+      "clip_sec": 16.95,
+      "first_sec": 34.61,
+      "critic_wall": 12.571,
+      "local_sec": 193.07,
+      "notes": "Latest default; 13/13 labels; 20 first-pass calls; 3 critic flags; final normal.",
+      "accuracy": {
+        "clips": 13,
+        "matched": 13,
+        "missing": [],
+        "extra": [],
+        "start_mae": 0.28,
+        "start_max": 2.5,
+        "end_mae": 0.27,
+        "end_max": 0.8
+      },
+      "totals": {
+        "prompt": 366872,
+        "completion": 14149,
+        "total": 381021,
+        "cloud_sec": 76.8
+      },
+      "tokens": {
+        "audio": [
+          1967,
+          1301
+        ],
+        "clipping": [
+          30866,
+          1170
+        ],
+        "first": [
+          292977,
+          10060
+        ],
+        "critic": [
+          41062,
+          1618
+        ]
+      }
+    }
+  ],
+  "latest_clips": [
+    {
+      "action": "rest",
+      "ref_start": 0.0,
+      "ref_end": 2.5,
+      "start": 0.0,
+      "end": 2.5,
+      "start_delta": 0.0,
+      "end_delta": 0.0,
+      "provenance": "manual"
+    },
+    {
+      "action": "raise_eyebrows",
+      "ref_start": 5.4,
+      "ref_end": 7.2,
+      "start": 5.4,
+      "end": 7.0,
+      "start_delta": 0.0,
+      "end_delta": -0.2,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "gentle_eye_closure",
+      "ref_start": 7.8,
+      "ref_end": 10.8,
+      "start": 7.8,
+      "end": 10.8,
+      "start_delta": 0.0,
+      "end_delta": 0.0,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "forced_eye_closure",
+      "ref_start": 10.8,
+      "ref_end": 13.0,
+      "start": 10.8,
+      "end": 13.0,
+      "start_delta": 0.0,
+      "end_delta": 0.0,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "repeated_blinking",
+      "ref_start": 13.2,
+      "ref_end": 15.8,
+      "start": 13.2,
+      "end": 16.0,
+      "start_delta": 0.0,
+      "end_delta": 0.2,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "gentle_smile",
+      "ref_start": 18.5,
+      "ref_end": 21.6,
+      "start": 16.0,
+      "end": 21.8,
+      "start_delta": -2.5,
+      "end_delta": 0.2,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "big_smile",
+      "ref_start": 21.8,
+      "ref_end": 25.4,
+      "start": 21.8,
+      "end": 25.0,
+      "start_delta": 0.0,
+      "end_delta": -0.4,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "nose_wrinkle",
+      "ref_start": 27.6,
+      "ref_end": 29.4,
+      "start": 27.2,
+      "end": 29.8,
+      "start_delta": -0.4,
+      "end_delta": 0.4,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "puff_cheeks",
+      "ref_start": 31.0,
+      "ref_end": 33.2,
+      "start": 30.6,
+      "end": 33.2,
+      "start_delta": -0.4,
+      "end_delta": 0.0,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "raise_upper_lip",
+      "ref_start": 34.8,
+      "ref_end": 36.5,
+      "start": 34.6,
+      "end": 37.2,
+      "start_delta": -0.2,
+      "end_delta": 0.7,
+      "provenance": "qwen"
+    },
+    {
+      "action": "depress_lower_lip",
+      "ref_start": 37.4,
+      "ref_end": 39.6,
+      "start": 37.6,
+      "end": 39.8,
+      "start_delta": 0.2,
+      "end_delta": 0.2,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "platysma",
+      "ref_start": 41.0,
+      "ref_end": 43.4,
+      "start": 41.0,
+      "end": 43.8,
+      "start_delta": 0.0,
+      "end_delta": 0.4,
+      "provenance": "audio + qwen"
+    },
+    {
+      "action": "lip_pucker",
+      "ref_start": 44.8,
+      "ref_end": 48.0,
+      "start": 44.8,
+      "end": 47.2,
+      "start_delta": 0.0,
+      "end_delta": -0.8,
+      "provenance": "audio + qwen"
+    }
+  ]
+}

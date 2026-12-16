@@ -62,6 +62,11 @@ python web/serve.py   # http://127.0.0.1:8080/agent-flow.html?run=mock_exam_2fps
   audio map, labels are 13/13; `gentle_smile` still starts ~2.5 s early.
 - Face-crop 448 stays; platysma remains full-frame for the neck. Clipping defaults
   to 2 fps now (`--clip-fps 2`); use `--clip-fps 4` for short/fast actions.
+- **Multi-run experiment report (Word, English, 8 pages, 10 tables):**
+  [`reports/Facial_Palsy_Agent_Experiment_Report_2026-12-17.docx`](reports/Facial_Palsy_Agent_Experiment_Report_2026-12-17.docx)
+  — R0–R8: clipping agreement, token consumption, runtime, critic verdicts,
+  per-clip boundaries and reproducibility. Source data:
+  [`reports/experiment_data.json`](reports/experiment_data.json).
 - Details, code map, safety, and limits:
   [`docs/18_unified_workflow.md`](docs/18_unified_workflow.md).
 - Knowledge base: [`agent/AGENT.md`](agent/AGENT.md), [`agent/skills/`](agent/skills/),
