@@ -67,6 +67,13 @@ python web/serve.py   # http://127.0.0.1:8080/agent-flow.html?run=mock_exam_2fps
   — R0–R8: clipping agreement, token consumption, runtime, critic verdicts,
   per-clip boundaries and reproducibility. Source data:
   [`reports/experiment_data.json`](reports/experiment_data.json).
+- **Latest workflow specification (Word, English, 6 pages):**
+  [`reports/Facial_Palsy_Agent_Workflow_Specification_2026-12-17.docx`](reports/Facial_Palsy_Agent_Workflow_Specification_2026-12-17.docx)
+  — stage contract, decision rules, failure paths, artifacts, commands and the
+  latest verified run.
+- **Editable workflow flowchart (PowerPoint, 4 slides):**
+  [`reports/Facial_Palsy_Agent_Workflow_Flowchart_2026-12-17.pptx`](reports/Facial_Palsy_Agent_Workflow_Flowchart_2026-12-17.pptx)
+  — native PowerPoint shapes and arrows; main flow, gates/loops, and R8 KPI view.
 - Details, code map, safety, and limits:
   [`docs/18_unified_workflow.md`](docs/18_unified_workflow.md).
 - Knowledge base: [`agent/AGENT.md`](agent/AGENT.md), [`agent/skills/`](agent/skills/),
